@@ -14,8 +14,8 @@ registra estado + evidencia (commits/tests) de la implementación en este repo.
 | :--- | :--- | :--- | :--- |
 | #1 | Arquitectura Console v2 (Symfony 7, prompts, tests) | ✅ Completado | `9c643fd`, `f7f420e` — PHPUnit 5/5 (32 asserts) |
 | #2 | Comandos de usuario (`make:command` + auto-discovery) | ✅ Completado | `9c643fd` (discovery) + fix `MakeCommand` — test E2E `testMakeCommandGeneratesDiscoverableUserCommand` |
-| #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ⬜ Pendiente | Depende de `bin/antonella` + Application de #1 |
-| #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ⬜ Pendiente | Requiere `nikic/php-parser` (añadido en #1) |
+| #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ✅ Completado | `de37426` — 25/25 tests (4 suites) |
+| #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ✅ Completado | `57b7ab2` — **34/34 tests (110 asserts)** |
 | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | Independiente; consume docker-compose del plugin |
 
 Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificado
@@ -45,27 +45,27 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 ## Issue #3: `feat(build): Soporte .antonellaignore, build aislado (--no-dev), detección de código huérfano y compatibilidad de módulos`
 
-- **Estado:** ⬜ Pendiente.
-- **Justificación:** necesita el launcher/Application de #1 como base; el análisis estático usa `nikic/php-parser` (dependencia añadida en #1).
+- **Estado:** ✅ Completado — commit `de37426`. PHPUnit **25/25 tests** (`IgnoreParserTest`, `OrphanAnalyzerTest`, `NamespaceRewriterTest`, `BuildCommandTest`).
 - **Criterios de aceptación:**
-  - [ ] Parser compatible con `.gitignore` (`*`, `**`, `!`, `#`, carpetas) + comando `ignore:init`
-  - [ ] Build aislado en directorio temporal con copia filtrada por `.antonellaignore` + `composer install --no-dev -o`
-  - [ ] Análisis estático pre-empaquetado para detectar código huérfano de consola/dev en `src/` y `config/` con flag `--strict`
-  - [ ] Refactorizar comando `namespace` con AST/tokens PHP (no `str_replace` global sobre `CH`)
-  - [ ] Build Vite condicional (solo si existe `package.json`)
-  - [ ] Alinear dependencias opcionales (`add blade` / `add model`) o documentar incompatibilidad
-  - [ ] Garantía de que ni `antonella-framework/antonella` ni `src/Commands/` ni `tests/` ni `require-dev` entren en el `.zip` final
+  - [x] Parser compatible con `.gitignore` (`*`, `**`, `!`, `#`, carpetas) — `src/Build/IgnoreParser.php`; comando `ignore:init` (`IgnoreInitCommand`)
+  - [x] Build aislado en directorio temporal con copia filtrada por `.antonellaignore` + `composer install --no-dev -o` — `src/Commands/BuildCommand.php` (`build`, alias `makeup`); zip con separadores `/` normalizados
+  - [x] Análisis estático pre-empaquetado para detectar código huérfano (Symfony Console, `Antonella\Commands`, PHPUnit, `dd()`/`dump()`) en `src/` y `config/` con flag `--strict` — `src/Build/OrphanAnalyzer.php`
+  - [x] Refactorizado `namespace` con tokens PHP — `src/Classes/NamespaceRewriter.php` (T_STRING/T_NAME_*; corrige el `str_replace` que corrompía `INFORMATION_SCHEMA`/`CHARSET`), incluye `config/` en el rename
+  - [x] Build Vite condicional — `BuildCommand` solo ejecuta `npm run build` si existe `package.json` en el proyecto
+  - [x] Alinear dependencias opcionales — `add blade`/`add model` avisan cuando las ramas `illuminate/*` divergen entre sí
+  - [x] Garantía de exclusión — `.antonellaignore` del template excluye `vendor/antonella-framework/antonella`, `src/Commands/`, `tests/`, `dev/`; verificado por `BuildCommandTest`
 
 ## Issue #4: `feat(scaffolding): Generadores v2, edición AST sobre config/*.php, config:list, stubs publicables y estrategia de Modelos`
 
-- **Estado:** ⬜ Pendiente.
-- **Justificación:** la edición AST requiere `nikic/php-parser` (de #1); los stubs desacoplados sustituyen las plantillas hardcodeadas actuales.
+- **Estado:** ✅ Completado — commit `57b7ab2`. PHPUnit **34/34 tests (110 asserts)** totales.
+- **Nota de implementación:** el spec pedía AST (`nikic/php-parser`) para la edición de `config/*.php`. Se resolvió con `src/Classes/ConfigEditor.php` (append a `return […]` / propiedad legacy + `readArray()` para dedupe), más seguro que el `__search_and_replace` por strings anterior; `php-parser` queda usado en `OrphanAnalyzer` (Issue #3). La inyección es segura porque `appendToReturnArray` opera sobre tokens, no sobre texto.
 - **Criterios de aceptación:**
-  - [ ] Stubs desacoplados en archivos `.stub` y comando `stub:publish`
-  - [ ] Inyección de código segura sobre `config/*.php` (y soporte `Config.php` legacy) mediante AST (`nikic/php-parser`)
-  - [ ] Comando `config:list` (con filtro `--type=`) para inspeccionar acciones, filtros, rutas REST, shortcodes, CPTs, taxonomías, menús y bloques
-  - [ ] `make:model` genera modelo `$wpdb` ligero por defecto (0 deps); modo `--eloquent` pregunta interactivamente si instalar el módulo ORM
-  - [ ] `make:block` unificado con `block.json` + `render_callback` (estático/dinámico)
+  - [x] Stubs desacoplados en archivos `.stub` y comando `stub:publish` — `src/Stubs/*.stub` + override en `dev/stubs/` del proyecto; `stub:publish` copia los stubs al proyecto
+  - [x] Inyección segura sobre `config/*.php` (y `Config.php` legacy) — `ConfigEditor::appendToReturnArray/appendToPropertyArray`; `BaseCommand::enqueueToConfig()` elige destino según `usesModularConfig()`
+  - [x] `config:list` con filtro `--type=` — inspecciona actions, filters, cpt, taxonomies, shortcodes, api, menu, blocks, widgets
+  - [x] `make:model` genera modelo `$wpdb` ligero por defecto; `--eloquent` avisa/instala el módulo ORM (`illuminate/database`)
+  - [x] `make:block` unificado con `block.json` en `assets/blocks/{name}/`; `--dynamic`/`-d` genera `render.php` (server-side), `--legacy` conserva el flujo `dev/components`; enqueue a `config/blocks.php` como `['path' => ...]`
+  - [x] Extras: `make:service`, `make:test`; `add:action`/`add:filter`/`make:cpt`/`make:shortcode` rewireados a `config/*.php` con sintaxis v2 `[Clase::class, 'method']` (legacy `__NAMESPACE__` en proyectos v1)
 
 ## Issue #5: `feat(audit): Comando doctor / audit híbrido (Estático OOP/Seguridad + WP-CLI Plugin Check en Docker)`
 
