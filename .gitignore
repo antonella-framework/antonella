@@ -1,4 +1,5 @@
 /vendor/
 /src/Controllers
-composer.lock.phpunit.cache/
+composer.lock
+.phpunit.cache/
 tests/fixtures-tmp/
