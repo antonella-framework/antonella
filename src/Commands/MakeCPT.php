@@ -42,11 +42,10 @@ class MakeCPT extends BaseCommand {
         $output->writeln('   Creating new WordPress Custom Post Type...');
         $output->writeln('');
 
-        $name = $input->getArgument('name');
-        if (empty($name)) {
-            $output->writeln('<error>❌ CPT name cannot be empty</error>');
+        $name = $this->nameArg($input, $output, 'name', '/^[A-Za-z0-9_-]+$/');
+        if ($name === null) {
             $output->writeln('<info>💡 Example: php antonella make:cpt products</info>');
-            return 1;
+            return self::FAILURE;
         }
         
         $output->writeln(sprintf('<comment>🔨 Generating Custom Post Type: %s</comment>', $name));

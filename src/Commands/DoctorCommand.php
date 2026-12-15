@@ -5,6 +5,7 @@ namespace Antonella\Commands;
 use Antonella\Audit\Finding;
 use Antonella\Audit\PluginCheckRunner;
 use Antonella\Audit\StaticAuditor;
+use Antonella\Build\OrphanAnalyzer;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -37,6 +38,18 @@ class DoctorCommand extends BaseCommand
 
         // Static pass
         $findings = (new StaticAuditor())->audit($dir);
+
+        // Orphan pass — dev-namespace references in production code
+        // (Issue #5: doctor's static mode must detect them, not just build).
+        foreach ((new OrphanAnalyzer())->analyzeDirs([$dir . '/src', $dir . '/config']) as $f) {
+            $findings[] = new Finding(
+                Finding::WARNING,
+                $f['file'],
+                $f['line'],
+                'ORPHAN_DEV_DEP',
+                $f['message']
+            );
+        }
         $output->writeln(sprintf('<comment>Static scan:</comment> %d finding(s)', count($findings)));
 
         // Plugin Check pass (opt-in — needs a running docker env)

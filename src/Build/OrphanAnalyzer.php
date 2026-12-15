@@ -71,7 +71,7 @@ final class OrphanAnalyzer
         try {
             $ast = $parser->parse($code);
         } catch (\Throwable $e) {
-            return [['file' => $file, 'line' => 0, 'message' => 'No se pudo parsear: ' . $e->getMessage()]];
+            return [['file' => $file, 'line' => 0, 'message' => 'Could not parse: ' . $e->getMessage()]];
         }
 
         if ($ast === null) {
@@ -87,7 +87,7 @@ final class OrphanAnalyzer
                     $findings[] = [
                         'file' => $file,
                         'line' => $name->getStartLine(),
-                        'message' => "Referencia a paquete dev: $fq",
+                        'message' => "Dev-package reference: $fq",
                     ];
                     break;
                 }
@@ -103,7 +103,7 @@ final class OrphanAnalyzer
                 $findings[] = [
                     'file' => $file,
                     'line' => $call->getStartLine(),
-                    'message' => "Llamada de depuración activa: {$fn}()",
+                    'message' => "Active debug call: {$fn}()",
                 ];
             }
         }

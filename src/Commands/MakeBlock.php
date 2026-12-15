@@ -47,11 +47,10 @@ class MakeBlock extends BaseCommand {
         $output->writeln('   Creating new WordPress Gutenberg block...');
         $output->writeln('');
 
-        $data = $input->getArgument('name');
-        if (empty($data)) {
-            $output->writeln('<error>❌ Block name cannot be empty</error>');
+        $data = $this->nameArg($input, $output, 'name', '/^[a-z0-9]+(-[a-z0-9]+)*\/[a-z0-9]+(-[a-z0-9]+)*$/');
+        if ($data === null) {
             $output->writeln('<info>💡 Example: php antonella make:block namespace/blockname</info>');
-            return 1;
+            return self::FAILURE;
         }
         
 		$option = [
@@ -224,7 +223,24 @@ class MakeBlock extends BaseCommand {
         }
 
         file_put_contents($blockDir . '/block.json', json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-        file_put_contents($blockDir . '/index.js', sprintf("// %s block — registerBlockType source\n", $block));
+        $js = <<<JS
+import { registerBlockType } from '@wordpress/blocks';
+import { useBlockProps } from '@wordpress/block-editor';
+import metadata from './block.json';
+
+registerBlockType(metadata.name, {
+    edit: () => {
+        const blockProps = useBlockProps();
+        return wp.element.createElement(
+            'p',
+            blockProps,
+            '{$block} — rendered on the frontend' . (metadata.render ? ' by render.php' : '')
+        );
+    },
+});
+
+JS;
+        file_put_contents($blockDir . '/index.js', $js);
         file_put_contents($blockDir . '/editor.css', "/* Editor styles */\n");
         file_put_contents($blockDir . '/style.css', "/* Frontend styles */\n");
 

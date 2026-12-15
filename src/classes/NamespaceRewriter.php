@@ -58,7 +58,9 @@ final class NamespaceRewriter
                 continue;
             }
 
-            if ($id === T_CONSTANT_ENCAPSED_STRING) {
+            // Single-quoted literals and the literal chunks of interpolated
+            // "…{$x}…" strings (and heredocs) both get literal replacement.
+            if (in_array($id, [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
                 $out .= self::replaceInLiteral($text, $old, $new);
                 continue;
             }

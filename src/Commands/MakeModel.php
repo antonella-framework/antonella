@@ -22,7 +22,10 @@ class MakeModel extends BaseCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $name = rtrim($input->getArgument('name'), '.php');
+        $name = $this->nameArg($input, $output);
+        if ($name === null) {
+            return self::FAILURE;
+        }
         $table = $input->getOption('table') ?: $this->slug_title($name, '_');
         $eloquent = (bool) $input->getOption('eloquent');
 

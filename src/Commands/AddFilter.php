@@ -79,7 +79,17 @@ class AddFilter extends BaseCommand {
 			$priority = $priority ?? 10; 		// IF IS_NULL asigna le 10
 			$args = $args ?? 1; 				// Si IS_NULL asigna le 1
 			list($controller, $method) = array_pad(explode('@', $callable), 2, 'index');
-			
+
+			// Components end up in file paths / method names — validate them.
+			try {
+			    $tag = $this->cleanName($tag, '/^[\w.-]+$/');
+			    $controller = $this->cleanName($controller);
+			    $method = $this->cleanName($method);
+			} catch (\InvalidArgumentException $e) {
+			    $output->writeln('<error>❌ ' . $e->getMessage() . '</error>');
+			    return 1;
+			}
+
 			$output->writeln(sprintf('<info>⚙️  Processing: %s -> %s@%s (priority: %s, args: %s)</info>', $tag, $controller, $method, $priority, $args));
 			$output->writeln('');
 			

@@ -4,6 +4,8 @@ namespace Antonella\Commands;
 
 use Antonella\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 class BaseCommand extends Command
 {
@@ -41,6 +43,35 @@ class BaseCommand extends Command
             'config_dir'  => $this->dir.'/config',         // v2 modular config/
             'gutenberg'   => $this->dir.'/src/Gutenberg.php',
         ];
+    }
+
+    /**
+     * Normalize a user-supplied class/file name: strips a trailing `.php`
+     * (rtrim('.php') would eat real characters, e.g. "help.php" -> "hel")
+     * and rejects path separators / traversal — a name must never escape
+     * the target directory.
+     */
+    protected function cleanName(string $raw, string $pattern = '/^[A-Za-z_]\w*$/'): string
+    {
+        $name = preg_replace('/\.php$/i', '', trim($raw));
+        if (!preg_match($pattern, (string) $name)) {
+            throw new \InvalidArgumentException("Invalid name '{$raw}' — only letters, digits and underscores" . ($pattern === '/^[A-Za-z_]\w*$/' ? '' : ' (vendor/name format)') . ' are allowed');
+        }
+        return $name;
+    }
+
+    /**
+     * Read + validate a `name`-style argument; prints the error and
+     * returns null on invalid input (caller must early-return FAILURE).
+     */
+    protected function nameArg(InputInterface $input, OutputInterface $output, string $arg = 'name', ?string $pattern = null): ?string
+    {
+        try {
+            return $this->cleanName((string) $input->getArgument($arg), $pattern ?? '/^[A-Za-z_]\w*$/');
+        } catch (\InvalidArgumentException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+            return null;
+        }
     }
 
     public function getPath($dir, $file = '')

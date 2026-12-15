@@ -25,7 +25,7 @@ class TestCommand extends BaseCommand
             return self::FAILURE;
         }
 
-        $cmd = PHP_BINARY . ' ' . escapeshellarg($phpunitBin);
+        $cmd = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpunitBin);
         if (is_file($dir . '/phpunit.xml') || is_file($dir . '/phpunit.xml.dist')) {
             $cmd .= ' --configuration ' . escapeshellarg($dir);
         }

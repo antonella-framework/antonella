@@ -5,6 +5,7 @@ namespace Antonella\Commands;
 use Antonella\Application;
 use Antonella\Build\IgnoreParser;
 use Antonella\Build\OrphanAnalyzer;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -85,6 +86,7 @@ class BuildCommand extends BaseCommand
         $this->setDescription('Build a production .zip of the plugin (isolated temp dir, --no-dev autoloader)')
             ->addOption('strict', null, InputOption::VALUE_NONE, 'Fail the build when dev-code findings exist')
             ->addOption('audit', null, InputOption::VALUE_NONE, 'Run the doctor/audit command before packaging (if available)')
+            ->addOption('plugin-check', null, InputOption::VALUE_NONE, 'With --audit: also run wp plugin check inside the docker wpcli service')
             ->addOption('no-zip', null, InputOption::VALUE_NONE, 'Leave the filtered copy in a temp dir without zipping');
     }
 
@@ -99,7 +101,15 @@ class BuildCommand extends BaseCommand
         if ($input->getOption('audit')) {
             if ($this->getApplication()->has('doctor')) {
                 $output->writeln('<comment>🔍 Running doctor before build…</comment>');
-                $audit = $this->getApplication()->find('doctor')->run($input, $output);
+                // doctor needs its own input — the build ArgvInput would fail
+                // to bind against doctor's definition. --strict propagates so
+                // findings actually gate the build.
+                $doctorInput = new ArrayInput([
+                    'command' => 'doctor',
+                    '--strict' => true,
+                    '--plugin-check' => (bool) $input->getOption('plugin-check'),
+                ]);
+                $audit = $this->getApplication()->find('doctor')->run($doctorInput, $output);
                 if ($audit !== self::SUCCESS) {
                     $output->writeln('<error>❌ Audit failed — aborting build</error>');
                     return self::FAILURE;
@@ -134,7 +144,7 @@ class BuildCommand extends BaseCommand
         // --- 2. conditional Vite build ---
         if (is_file($this->dir . '/package.json')) {
             $output->writeln('<comment>⚡ package.json found — running frontend build</comment>');
-            exec('cd "' . $this->dir . '" && npm run build 2>&1', $viteOut, $viteCode);
+            exec('cd ' . escapeshellarg($this->dir) . ' && npm run build 2>&1', $viteOut, $viteCode);
             if ($viteCode !== 0) {
                 $output->writeln('<error>❌ Frontend build failed:</error>');
                 $output->writeln(implode("\n", array_slice($viteOut, -15)));
@@ -159,7 +169,7 @@ class BuildCommand extends BaseCommand
                 copy($this->dir . '/composer.lock', $tmp . '/composer.lock');
             }
             $output->writeln('<comment>🎼 composer install --no-dev --optimize-autoloader</comment>');
-            exec(sprintf('cd "%s" && composer install --no-dev --optimize-autoloader --quiet 2>&1', $tmp), $composerOut, $composerCode);
+            exec(sprintf('cd %s && composer install --no-dev --optimize-autoloader --quiet 2>&1', escapeshellarg($tmp)), $composerOut, $composerCode);
             if ($composerCode !== 0) {
                 $output->writeln('<error>❌ composer install --no-dev failed:</error>');
                 $output->writeln(implode("\n", array_slice($composerOut, -15)));

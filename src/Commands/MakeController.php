@@ -43,11 +43,13 @@ class MakeController extends BaseCommand
         $output->writeln('   Creating new controller class...');
         $output->writeln('');
 
-        $inputName = $input->getArgument('name');
-        if (empty($inputName)) {
-            $output->writeln('<error>❌ Controller name cannot be empty</error>');
+        // Subfolder syntax allowed (Admin/FooController) — still no `..`,
+        // leading slash or backslashes, so the target can't leave
+        // src/Controllers.
+        $inputName = $this->nameArg($input, $output, 'name', '/^[A-Za-z_]\w*(\/[A-Za-z_]\w*)*$/');
+        if ($inputName === null) {
             $output->writeln('<info>💡 Example: php antonella make:controller ExampleController</info>');
-            return 1;
+            return self::FAILURE;
         }
         
         $name = $this->setNameController($inputName);
@@ -81,7 +83,7 @@ class MakeController extends BaseCommand
     {
 
         $this->namespace = $this->getNamespace();
-        $target = $this->getPath('controllers', rtrim($name, '.php')); 	// devuelve el paths para los controllers, src/Controllers
+        $target = $this->getPath('controllers', preg_replace('/\.php$/i', '', $name)); 	// devuelve el paths para los controllers, src/Controllers
 
         // si la ruta no existe la crea
         if (!file_exists(dirname($target))) {
@@ -97,7 +99,7 @@ class MakeController extends BaseCommand
         );
 
         $folder = array_reverse(explode('/', dirname($target)))[1];
-        $name = rtrim($name, '.php');
+        $name = preg_replace('/\.php$/i', '', $name);
         $stub->render([
             '%NAMESPACE%' => $this->namespace . '\\Controllers' . ($folder == 'src' ? '' : '\\' . str_replace('/', '\\', dirname($name))),
             '%CLASSNAME%' => array_reverse(explode('/', $name))[0],
@@ -110,7 +112,7 @@ class MakeController extends BaseCommand
      */
     private function setNameController($name)
     {
-        $name = rtrim($name, '.php');               // removemos la extension .php del nombre
+        $name = preg_replace('/\.php$/i', '', $name);               // removemos la extension .php del nombre
         $fileName = explode('/', $name);
         if (count($fileName) == 2) {
             list($folder, $fileName) = $fileName;

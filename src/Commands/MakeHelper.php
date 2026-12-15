@@ -40,14 +40,11 @@ class MakeHelper extends BaseCommand
         $output->writeln('   Creating new helper class...');
         $output->writeln('');
 
-        $inputName = $input->getArgument('name');
-        if (empty($inputName)) {
-            $output->writeln('<error>❌ Helper name cannot be empty</error>');
+        $name = $this->nameArg($input, $output);
+        if ($name === null) {
             $output->writeln('<info>💡 Example: php antonella make:helper auxiliarHelper</info>');
-            return 1;
+            return self::FAILURE;
         }
-        
-        $name = rtrim($inputName, '.php');   // removemos el .php
         $output->writeln(sprintf('<comment>🔨 Generating helper: %s.php</comment>', $name));
         
         try {

@@ -41,17 +41,20 @@ class MakeCommand extends BaseCommand {
         $output->writeln('   Creating new console command...');
         $output->writeln('');
         
-        $name = $input->getArgument('name');
-        $shortCode = $input->getArgument('short-code');
-        
-        if (empty($name) || empty($shortCode)) {
-            $output->writeln('<error>❌ Command name and short-code cannot be empty</error>');
+        $name = $this->nameArg($input, $output);
+        $shortCode = (string) $input->getArgument('short-code');
+
+        if ($name === null) {
             $output->writeln('<info>💡 Example: php antonella make:command MyCommand my:command</info>');
-            return 1;
+            return self::FAILURE;
         }
-        
+        if (!preg_match('/^[a-z0-9:_-]+$/i', $shortCode)) {
+            $output->writeln('<error>❌ Invalid short-code — use letters, digits, colon, dash, underscore</error>');
+            return self::FAILURE;
+        }
+
         $data = [
-			'name' => rtrim($name, '.php'),   // removemos el .php si esta incluido
+			'name' => $name,
 			'short_code' => $shortCode
 		];
 		

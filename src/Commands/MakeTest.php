@@ -18,7 +18,10 @@ class MakeTest extends BaseCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $name = rtrim($input->getArgument('name'), '.php');
+        $name = $this->nameArg($input, $output);
+        if ($name === null) {
+            return self::FAILURE;
+        }
         if (strrpos($name, 'Test') === false) {
             $name .= 'Test';
         }

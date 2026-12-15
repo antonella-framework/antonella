@@ -48,7 +48,13 @@ class NamespaceCommand extends BaseCommand {
             try {
                 // Generate or get new namespace
                 $inputNamespace = $input->getArgument('namespace');
-                $newname = sprintf('Antonella\\%1$s', strtoupper($inputNamespace) ?: $this->get_rand_letters());
+                // Interpolated into composer.json + every source file —
+                // must be a bare PHP identifier.
+                if ($inputNamespace !== null && !preg_match('/^[A-Za-z_]\w*$/', (string) $inputNamespace)) {
+                    $output->writeln('<error>❌ Invalid namespace — letters, digits and underscores only</error>');
+                    return self::FAILURE;
+                }
+                $newname = sprintf('Antonella\\%1$s', strtoupper((string) $inputNamespace) ?: $this->get_rand_letters());
                 $newname_c = str_replace('\\', '\\\\', $newname);		// for composer.json
                 
                 $slash = DIRECTORY_SEPARATOR;
@@ -120,10 +126,13 @@ class NamespaceCommand extends BaseCommand {
                 
                 $filesUpdated = 0;
                 $dirStack = [$dirName];
-                // v2: config/*.php also carry namespaced callbacks
-                $configDir = $this->getDirBase().$slash.'config';
-                if (is_dir($configDir)) {
-                    $dirStack[] = realpath($configDir).$slash;
+                // v2: config/*.php also carry namespaced callbacks, and
+                // tests/ reference plugin classes by namespace too.
+                foreach (['config', 'tests'] as $extra) {
+                    $extraDir = $this->getDirBase().$slash.$extra;
+                    if (is_dir($extraDir)) {
+                        $dirStack[] = realpath($extraDir).$slash;
+                    }
                 }
                 while (!empty($dirStack)) {
                     $currentDir = array_pop($dirStack);
@@ -187,8 +196,8 @@ class NamespaceCommand extends BaseCommand {
 		
 		if ($length > 0) {
             $rand_id = '';
+            mt_srand((int) (microtime(true) * 1000000));
             for ($i = 1; $i <= $length; ++$i) {
-                mt_srand((float) microtime() * 1000000);
                 $num = mt_rand(1, 26);
                 $rand_id .= $this->assign_rand_value($num);
             }

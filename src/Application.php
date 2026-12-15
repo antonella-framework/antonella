@@ -66,20 +66,28 @@ class Application extends BaseApplication
 
     private function loadCommands(): void
     {
-        $sources = [[__DIR__ . '/Commands', 'Antonella\\Commands\\']];
+        $dirs = [__DIR__ . '/Commands'];
 
         $clientCommands = self::projectDir() . '/src/Commands';
         if (is_dir($clientCommands)) {
-            $sources[] = [$clientCommands, $this->clientNamespace() . '\\Commands\\'];
+            $dirs[] = $clientCommands;
+        }
+        // Projects may register extra command dirs in composer.json:
+        //   "extra": { "antonella": { "command-dirs": ["modules/X/Commands"] } }
+        foreach ($this->extraCommandDirs() as $dir) {
+            if (is_dir($dir)) {
+                $dirs[] = $dir;
+            }
         }
 
-        foreach ($sources as [$dir, $namespace]) {
+        foreach ($dirs as $dir) {
             foreach (glob($dir . '/*.php') ?: [] as $file) {
-                $basename = basename($file, '.php');
-                if (in_array($basename, ['BaseCommand', 'index'], true)) {
+                // FQCN is read from the file itself — works for any
+                // namespace, no guessing from directory conventions.
+                $class = self::fqcnFromFile($file);
+                if ($class === null) {
                     continue;
                 }
-                $class = $namespace . $basename;
                 // class_exists autoloads PSR-4; include_once covers clients
                 // using classmap autoloading (file not yet in the classmap).
                 if (!class_exists($class)) {
@@ -88,7 +96,20 @@ class Application extends BaseApplication
                 if (!class_exists($class, false) || !is_subclass_of($class, Command::class)) {
                     continue;
                 }
+                // Skip classes that cannot be constructed bare — a command
+                // requiring constructor args would fatal the whole launcher.
+                $refl = new \ReflectionClass($class);
+                $ctor = $refl->getConstructor();
+                if (!$refl->isInstantiable()
+                    || ($ctor !== null && $ctor->getNumberOfRequiredParameters() > 0)
+                ) {
+                    continue;
+                }
                 $command = new $class();
+                // Abstract helpers / base classes have no command name.
+                if ($command->getName() === null || $command->getName() === '') {
+                    continue;
+                }
                 $aliases = array_keys(self::ALIASES, $command->getName(), true);
                 if ($aliases !== []) {
                     $command->setAliases(array_unique(array_merge($command->getAliases(), $aliases)));
@@ -99,16 +120,37 @@ class Application extends BaseApplication
     }
 
     /**
-     * First PSR-4 namespace declared in the client project's composer.json.
+     * Extract the first declared `namespace X; class Y` from a PHP file.
      */
-    private function clientNamespace(): string
+    private static function fqcnFromFile(string $file): ?string
+    {
+        $src = file_get_contents($file, false, null, 0, 8192);
+        if ($src === false
+            || !preg_match('/namespace\s+([\w\\\\]+)\s*;/', $src, $ns)
+            || !preg_match('/\bclass\s+(\w+)/', $src, $cl)
+        ) {
+            return null;
+        }
+        return $ns[1] . '\\' . $cl[1];
+    }
+
+    /**
+     * Extra command directories declared by the client project via
+     * composer.json "extra.antonella.command-dirs".
+     *
+     * @return string[]
+     */
+    private function extraCommandDirs(): array
     {
         $composerFile = self::projectDir() . '/composer.json';
         if (!is_file($composerFile)) {
-            return 'CH';
+            return [];
         }
         $composer = json_decode((string) file_get_contents($composerFile), true);
-        $ns = trim((string) array_key_first($composer['autoload']['psr-4'] ?? []), '\\');
-        return $ns !== '' ? $ns : 'CH';
+        $dirs = $composer['extra']['antonella']['command-dirs'] ?? [];
+        return array_map(
+            fn ($d) => self::projectDir() . '/' . ltrim((string) $d, '/\\'),
+            is_array($dirs) ? $dirs : []
+        );
     }
 }

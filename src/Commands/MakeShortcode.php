@@ -79,6 +79,11 @@ class MakeShortcode extends BaseCommand {
 		list($tag, $callable) = explode(':', $data);
         list($controller, $method) = array_pad(explode('@', $callable), 2, 'short_code');
 
+        // Components end up in file paths / method names — validate them.
+        $tag = $this->cleanName($tag, '/^[\w.-]+$/');
+        $controller = $this->cleanName($controller);
+        $method = $this->cleanName($method);
+
         $namespace = $this->getNamespace();
         $class = str_replace('/', '\\', sprintf('%s\Controllers\%s', $namespace, $controller));
 

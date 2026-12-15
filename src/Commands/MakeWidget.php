@@ -44,13 +44,12 @@ class MakeWidget extends BaseCommand {
         $output->writeln('   Creating new WordPress widget...');
         $output->writeln('');
 
-        $inputName = $input->getArgument('name');
-        if (empty($inputName)) {
-            $output->writeln('<error>❌ Widget name cannot be empty</error>');
+        $inputName = $this->nameArg($input, $output);
+        if ($inputName === null) {
             $output->writeln('<info>💡 Example: php antonella make:widget MyWidget</info>');
-            return 1;
+            return self::FAILURE;
         }
-        
+
         $name = $this->prepare(ucfirst($inputName));
         $option = $input->getOption('enque');
         
@@ -115,8 +114,8 @@ class MakeWidget extends BaseCommand {
 	}
 
     private function prepare($name) {
-        $name = rtrim($name, '.php');                               // removemos el .php
-        $name = rtrim($name, 'Widget').'Widget';                    // removemos el sufix 'Widget' y lo añadimos
+        $name = preg_replace('/\.php$/i', '', $name);               // removemos el .php
+        $name = preg_replace('/Widget$/', '', $name).'Widget';      // removemos el sufix 'Widget' y lo añadimos
 
         return $name;
     }
