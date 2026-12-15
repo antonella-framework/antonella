@@ -120,9 +120,6 @@ class ConfigListCommand extends BaseCommand
                 }
                 break;
             case 'database':
-                foreach (array_keys($data['tables'] ?? []) as $t) {
-                    $rows[] = 'table: ' . $t;
-                }
                 foreach (($data['tables'] ?? []) as $i => $t) {
                     if (is_array($t)) {
                         $rows[] = 'table: ' . ($t['name'] ?? $i);

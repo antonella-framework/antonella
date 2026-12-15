@@ -27,6 +27,8 @@ final class StaticAuditor
         'absint', 'intval', 'floatval', 'esc_attr', 'esc_html', 'esc_url', 'esc_sql',
         'wp_unslash', 'stripslashes_deep', 'filter_input', 'filter_var', 'wp_kses',
         'rest_sanitize', 'sanitize_term', 'wp_parse_id_list', 'map_deep',
+        // Antonella framework's own sanitizers
+        'sanitize_input', 'sanitize_array',
     ];
 
     private const NONCE_CAPABILITY = [
@@ -93,9 +95,19 @@ final class StaticAuditor
         $findings = [];
         $lines = explode("\n", $code);
 
-        // 1. ABSPATH guard — every plugin php file should bail if loaded directly.
+        // 1. ABSPATH guard — files with executable code should bail if loaded
+        // directly. Data files (`return […]` configs) are WARNING; the WP
+        // "silence is golden" index.php placeholder IS the guard (skip).
         if (!str_contains($code, 'ABSPATH') && !str_contains($code, 'WPINC')) {
-            $findings[] = new Finding(Finding::ERROR, $rel, 1, 'ABSPATH_GUARD', 'Missing ABSPATH guard — file can be loaded directly from the web.');
+            $body = preg_replace('/\/\*[\s\S]*?\*\/|\/\/[^\n]*/', '', $code);
+            $body = trim((string) preg_replace('/<\?php|\?>/', '', (string) $body));
+            if ($body === '' || $body === 'exit;' || str_starts_with($body, 'exit')) {
+                // placeholder guard file — nothing to protect
+            } elseif (str_starts_with($body, 'return')) {
+                $findings[] = new Finding(Finding::WARNING, $rel, 1, 'ABSPATH_GUARD', 'Data file loaded directly returns its array — add an ABSPATH guard for defense in depth.');
+            } else {
+                $findings[] = new Finding(Finding::ERROR, $rel, 1, 'ABSPATH_GUARD', 'Missing ABSPATH guard — file can be loaded directly from the web.');
+            }
         }
 
         // 2. Whole-file aggregates.
@@ -129,10 +141,17 @@ final class StaticAuditor
             }
 
             // 6. Unprepared $wpdb queries: ->query()/->get_* with interpolation or concat.
+            // Documented intentional exceptions (phpcs:ignore / esc_sql'd DDL
+            // identifiers in the preceding lines) are suppressed.
+            $context = implode("\n", array_slice($lines, max(0, $i - 3), 4));
             if (preg_match('/\$wpdb->\s*(query|get_results|get_row|get_var|get_col)\s*\(/', $line)
                 && !str_contains($line, 'prepare(')
                 && (preg_match('/\.\s*\$|\{\$|"\s*\.\s*/', $line))) {
-                $findings[] = new Finding(Finding::ERROR, $rel, $n, 'UNPREPARED_QUERY', 'wpdb query looks interpolated/concatenated — use $wpdb->prepare().');
+                if (str_contains($context, 'phpcs:ignore') || str_contains($context, 'esc_sql(')) {
+                    $findings[] = new Finding(Finding::INFO, $rel, $n, 'UNPREPARED_QUERY', 'wpdb query uses manual escaping — documented as intentional; verify identifiers are escaped.');
+                } else {
+                    $findings[] = new Finding(Finding::ERROR, $rel, $n, 'UNPREPARED_QUERY', 'wpdb query looks interpolated/concatenated — use $wpdb->prepare().');
+                }
             }
 
             // 7. State writes in a file with no nonce/capability verification.
