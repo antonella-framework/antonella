@@ -96,10 +96,9 @@ class NamespaceCommand extends BaseCommand {
                 $coreFilesUpdated = 0;
                 foreach ($files as $file) {
                     if (file_exists($file)) {
-                        $core = file_get_contents($file);
-                        $core = str_replace($namespace, $newname, $core);
-                        file_put_contents($file, $core);
-                        $coreFilesUpdated++;
+                        if (\Antonella\Classes\NamespaceRewriter::rewriteFile($file, $namespace, $newname)) {
+                            $coreFilesUpdated++;
+                        }
                     }
                 }
                 $progressBar->advance();
@@ -121,6 +120,11 @@ class NamespaceCommand extends BaseCommand {
                 
                 $filesUpdated = 0;
                 $dirStack = [$dirName];
+                // v2: config/*.php also carry namespaced callbacks
+                $configDir = $this->getDirBase().$slash.'config';
+                if (is_dir($configDir)) {
+                    $dirStack[] = realpath($configDir).$slash;
+                }
                 while (!empty($dirStack)) {
                     $currentDir = array_pop($dirStack);
                     $dir = dir($currentDir);
@@ -131,11 +135,11 @@ class NamespaceCommand extends BaseCommand {
                         if (is_dir($currentDir.$node)) {
                             array_push($dirStack, $currentDir.$node.$slash);
                         }
-                        if (is_file($currentDir.$node)) {
-                            $file = file_get_contents($currentDir.$node);
-                            $updatedFile = str_replace($namespace, $newname, $file);
-                            if ($file !== $updatedFile) {
-                                file_put_contents($currentDir.$node, $updatedFile);
+                        if (is_file($currentDir.$node) && pathinfo($currentDir.$node, PATHINFO_EXTENSION) === 'php') {
+                            // Token-based rewrite: replaces the namespace only in
+                            // PHP name/string tokens, so substrings like
+                            // INFORMATION_SCHEMA or CHARSET stay untouched.
+                            if (\Antonella\Classes\NamespaceRewriter::rewriteFile($currentDir.$node, $namespace, $newname)) {
                                 $filesUpdated++;
                             }
                         }

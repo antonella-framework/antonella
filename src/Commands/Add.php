@@ -59,6 +59,7 @@ class Add extends BaseCommand
         $output->writeln('<info>🔧 Blade Template System Installation</info>');
         $output->writeln('   Adding powerful template engine to your project...');
         $output->writeln('');
+        $this->warnIlluminateConflicts('blade', $output);
         
         $helper = $this->getHelper('question');
         $question = new ConfirmationQuestion('<info>❓ Do you want to install Blade template system? (y/N) </info>', false);
@@ -147,6 +148,7 @@ class Add extends BaseCommand
         $output->writeln('<info>🗃️ WordPress Eloquent Models Installation</info>');
         $output->writeln('   Adding powerful Eloquent ORM models for WordPress...');
         $output->writeln('');
+        $this->warnIlluminateConflicts('model', $output);
         
         $helper = $this->getHelper('question');
         $question = new ConfirmationQuestion('<info>❓ Do you want to install WordPress Eloquent Models? (y/N) </info>', false);
@@ -191,5 +193,47 @@ class Add extends BaseCommand
         }
         
         return 0;
+    }
+
+    /**
+     * Blade (jenssegers/blade) y los modelos Eloquent
+     * (antonella-framework/wordpress-eloquent-models) tiran de ramas
+     * illuminate/* distintas. Si el composer.lock del proyecto muestra
+     * divergencia o coexistencia, se avisa explícitamente en lugar de
+     * dejar que el conflicto reviente en resolución de dependencias.
+     */
+    private function warnIlluminateConflicts(string $module, OutputInterface $output): void
+    {
+        $lockFile = $this->getDirBase() . "/composer.lock";
+        if (!is_file($lockFile)) {
+            return;
+        }
+        $lock = json_decode((string) file_get_contents($lockFile), true);
+        $packages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+        $names = array_column($packages, "name");
+        $illuminate = [];
+        foreach ($packages as $pkg) {
+            if (str_starts_with($pkg["name"], "illuminate/")) {
+                $illuminate[$pkg["name"]] = $pkg["version"];
+            }
+        }
+
+        $otherModule = $module === "blade"
+            ? "antonella-framework/wordpress-eloquent-models"
+            : "jenssegers/blade";
+        $coexists = in_array($otherModule, $names, true);
+        $branches = array_unique(array_map(
+            static fn ($v) => preg_replace("/^v?(\d+)\..*$/", "$1.x", $v),
+            $illuminate
+        ));
+
+        if ($coexists || count($branches) > 1) {
+            $output->writeln("<warning>⚠️  Posible conflicto de ramas illuminate/* en este proyecto:</warning>");
+            foreach ($illuminate as $pkg => $ver) {
+                $output->writeln(sprintf("<warning>   %s %s</warning>", $pkg, $ver));
+            }
+            $output->writeln("<warning>   jenssegers/blade y wordpress-eloquent-models pueden exigir versiones illuminate distintas.</warning>");
+            $output->writeln("<warning>   Si composer falla al resolver, fija la misma rama major en ambos módulos o usa solo uno.</warning>");
+        }
     }
 }
