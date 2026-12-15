@@ -92,8 +92,7 @@ class MakeWidget extends BaseCommand {
         // Crea una clase a partir de una fichero plantilla (dev/stubs/controller.stub)
         $StubGenerator = 'Antonella\Classes\StubGenerator';
         $stub = new $StubGenerator(
-            'vendor/antonella-framework/antonella/src/Stubs/widget.stub',
-          //  $this->getPath('stubs', 'widget'),	//__DIR__ . '/dev/stubs/widget.stub',
+            $this->getPath('stubs', 'widget'),
             $target
         );
 
@@ -104,19 +103,12 @@ class MakeWidget extends BaseCommand {
 
         /* Comprobamos si hemos pasado el parametro --enque */
         if ($option) {
-            $target = $this->getPath('config');							// src/config.php
-            $content = explode("\n", file_get_contents($target));
-
-            $this->__search_and_replace($content,
-            [
-                'public$widgets=[];' => sprintf("\tpublic \$widgets = [ \n\t\t__NAMESPACE__ . '\Widgets\%s'\n\t];", $data),
-                'public$widgets=[' => sprintf("\tpublic \$widgets = [ \n\t\t__NAMESPACE__ . '\Widgets\%s',", $data),	// append
-            ]);
-
-            $newContent = implode("\n", $content);
-            file_put_contents($target, $newContent);
-
-            $output->writeln("<info>The Config.php File has been updated</info>");
+            if ($this->usesModularConfig()) {
+                $element = sprintf("%s\\Widgets\\%s::class", $namespace, $data);
+            } else {
+                $element = sprintf("__NAMESPACE__ . '\\Widgets\\%s'", $data);
+            }
+            $this->enqueueToConfig('widgets', $element, '$widgets', $output);
 		}
 
         $output->writeln("<info>The Widget $data.php created into src/Widgets folder</info>");
