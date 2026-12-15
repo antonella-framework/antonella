@@ -37,6 +37,7 @@ class Application extends BaseApplication
         'react'         => 'make:block',
         'makeup'        => 'build',
         'updateproject' => 'refresh',
+        'audit'         => 'doctor',
     ];
 
     public function __construct(string $projectDir = '')
