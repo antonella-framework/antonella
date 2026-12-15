@@ -93,7 +93,7 @@ class MakeupCommand extends BaseCommand
              ->setHelp('Demonstration of custom commands created by Symfony Console component.');
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $this->dir = $this->getDirBase();	// recupera el directorio base
         $output->writeln("<comment>Antonella is packing the plugin</comment>");
@@ -109,6 +109,9 @@ class MakeupCommand extends BaseCommand
         $output->writeln("<info>The plugin's zip file is OK!</info>");
         $output->writeln("<info>============================</info>");
         
+    
+
+        return self::SUCCESS;
     }
    
     private function makeup()

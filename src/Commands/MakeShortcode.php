@@ -32,7 +32,7 @@ class MakeShortcode extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -61,7 +61,10 @@ class MakeShortcode extends BaseCommand {
             $output->writeln('<error>❌ Error creating shortcode: ' . $e->getMessage() . '</error>');
             return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
 
 	
 	/**

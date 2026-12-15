@@ -22,7 +22,7 @@ class SetNameCommand extends BaseCommand {
             ->setHelp('php antonella setname');       
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -61,7 +61,10 @@ class SetNameCommand extends BaseCommand {
 		$params['email'] = $params['email'] ?: '';
 		
 		$this->setNamePlugin($params, $output);
-	}
+	
+
+        return self::SUCCESS;
+    }
 	
 	private function setNamePlugin($params, $output) {
 		

@@ -26,7 +26,7 @@ class ServeCommand extends BaseCommand {
             ->setHelp('php antonella serve - Starts Docker from two levels up');
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -80,8 +80,8 @@ class ServeCommand extends BaseCommand {
             $output->writeln('<error>❌ Error: ' . $e->getMessage() . '</error>');
             return 1;
         }
-        
-        return 0;
+
+        return self::SUCCESS;
     }
 
 	

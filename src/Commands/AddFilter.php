@@ -32,7 +32,7 @@ class AddFilter extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -47,7 +47,10 @@ class AddFilter extends BaseCommand {
         $data = $input->getArgument('data');
 		$option = $input->getOption('enque');
 		$this->addFilter($data, $output, $option);
-	}
+	
+
+        return self::SUCCESS;
+    }
 	
 	/**
      *	Añade un hook de tipo filter y lo encola al array $add_filter[] del fichero config.php.

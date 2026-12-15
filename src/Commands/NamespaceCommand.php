@@ -26,7 +26,7 @@ class NamespaceCommand extends BaseCommand {
        
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -171,6 +171,8 @@ class NamespaceCommand extends BaseCommand {
                 return 1;
             }
         }
+
+        return self::SUCCESS;
 	}
 	
 	/** 
@@ -227,5 +229,5 @@ class NamespaceCommand extends BaseCommand {
 
         return $rand_value;
     }
-	
+
 } /* generated with antollena framework */

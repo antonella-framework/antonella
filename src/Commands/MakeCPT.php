@@ -30,7 +30,7 @@ class MakeCPT extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -58,7 +58,10 @@ class MakeCPT extends BaseCommand {
             $output->writeln('<error>❌ Error creating CPT: ' . $e->getMessage() . '</error>');
             return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
 	
 	/**
      * CustomPost function

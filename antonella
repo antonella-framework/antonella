@@ -1,68 +1,35 @@
 #!/usr/bin/env php
 <?php
 
-require_once __DIR__ . '/vendor/autoload.php';
+/**
+ * Antonella Console entry point.
+ *
+ * Resolves the host project's autoloader (works both as a Composer bin
+ * proxy at vendor/bin/antonella and as a standalone checkout) and boots
+ * Antonella\Application with the project directory.
+ */
 
-use Symfony\Component\Console\Application;
+$autoload = $_composer_autoload_path ?? null;
 
-class Console extends Application
-{
-    
-    public static $dir = __DIR__;
-    
-    private $namespace;
-
-    private $path = 'src/Commands';
-
-    private $name = 'Antonella Framework for WordPress';
-    
-    public function __construct()
-    {
-        $ver = $this->readVersion();
-        parent::__construct($this->name, $ver);
-        $this->namespace = 'Antonella';
-        // cargamos todos los commandos
-        $this->loadCommands();
-    }
-    
-    /** Carga todos los comandos */
-    public function loadCommands()
-    {
-        $pattern = sprintf('%s/*.php', $this->path);
-        
-        $exclude = ['BaseCommand'];
-        
-        foreach (glob($pattern) as $file) {
-            // devuelve el nombre de la clase sin .php
-            $name = explode('.', array_reverse(explode('/', str_replace('\\', '/', $file)))[0])[0];
-            if (!in_array($name, $exclude)) {
-                $className = sprintf('%s\\Commands\\%s', $this->namespace, $name);
-                parent::add(new  $className());
-            }
+if ($autoload === null) {
+    foreach ([
+        getcwd() . '/vendor/autoload.php',         // invoked from project root
+        dirname(__DIR__, 3) . '/autoload.php',     // vendor/antonella-framework/antonella/bin/antonella
+        dirname(__DIR__) . '/vendor/autoload.php', // standalone repo checkout
+    ] as $candidate) {
+        if (is_file($candidate)) {
+            $autoload = $candidate;
+            break;
         }
-    }
-    
-    /** devuelve el namspace desde composer.json */
-    private function readNamespace()
-    {
-        $composer = file_get_contents(self::$dir.'/composer.json');
-        $composer_json = json_decode($composer);
-        $psr = $composer_json->autoload->{'psr-4'};
-        $namespace = substr(key($psr), 0, -1);
-
-        return $namespace;
-    }
-    
-    /** devuelve la version leida desde composer.json */
-    private function readVersion()
-    {
-        $composer = file_get_contents(self::$dir.'/composer.json');
-        $composer_json = json_decode($composer);
-        $version = $composer_json->version;
-
-        return $version;
     }
 }
 
-$app = new Console();
-$app->run();
+if ($autoload === null) {
+    fwrite(STDERR, "Antonella: no se encontró vendor/autoload.php. Ejecuta 'composer install' en tu proyecto.\n");
+    exit(1);
+}
+
+require $autoload;
+
+$app = new Antonella\Application(dirname($autoload, 2));
+exit($app->run());

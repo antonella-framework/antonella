@@ -35,7 +35,7 @@ class RefreshCommand extends BaseCommand {
        
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
 		
 		// retirve directory base
@@ -76,7 +76,10 @@ class RefreshCommand extends BaseCommand {
 		
 		// install pluging
         $this->install($output, $pluginname, $testdir,[]);
-	}
+	
+
+        return self::SUCCESS;
+    }
 	
 	private function uninstall() {
 		

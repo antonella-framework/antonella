@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Antonella Console entry point.
+ *
+ * Resolves the host project's autoloader (works both as a Composer bin
+ * proxy at vendor/bin/antonella and as a standalone checkout) and boots
+ * Antonella\Application with the project directory.
+ */
+
+$autoload = $_composer_autoload_path ?? null;
+
+if ($autoload === null) {
+    foreach ([
+        getcwd() . '/vendor/autoload.php',         // invoked from project root
+        dirname(__DIR__, 3) . '/autoload.php',     // vendor/antonella-framework/antonella/bin/antonella
+        dirname(__DIR__) . '/vendor/autoload.php', // standalone repo checkout
+    ] as $candidate) {
+        if (is_file($candidate)) {
+            $autoload = $candidate;
+            break;
+        }
+    }
+}
+
+if ($autoload === null) {
+    fwrite(STDERR, "Antonella: no se encontró vendor/autoload.php. Ejecuta 'composer install' en tu proyecto.\n");
+    exit(1);
+}
+
+require $autoload;
+
+$app = new Antonella\Application(dirname($autoload, 2));
+exit($app->run());

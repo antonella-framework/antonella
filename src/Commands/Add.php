@@ -28,7 +28,7 @@ class Add extends BaseCommand
              ->addArgument('module', InputArgument::REQUIRED, 'Blade, DD or Model');
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -50,7 +50,10 @@ class Add extends BaseCommand
                 $output->writeln('<info>💡 Available modules: blade, dd, model</info>');
                 return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
     protected function AddBlade(InputInterface $input, OutputInterface $output)
     {
         $output->writeln('<info>🔧 Blade Template System Installation</info>');

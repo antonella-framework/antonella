@@ -32,7 +32,7 @@ class AddAction extends BaseCommand {
 		
     	}
  
-    	protected function execute(InputInterface $input, OutputInterface $output)
+    	protected function execute(InputInterface $input, OutputInterface $output): int
     	{
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -47,7 +47,10 @@ class AddAction extends BaseCommand {
         	$data = $input->getArgument('data');
 			$option = $input->getOption('enque');
 			$this->addAction($data, $output, $option);
-		}
+		
+
+        return self::SUCCESS;
+    }
 	
        /**
      	 *	Añade un hook de action y lo encola al array $add_action[] del fichero config.php.
