@@ -12,8 +12,8 @@ registra estado + evidencia (commits/tests) de la implementación en este repo.
 
 | Issue | Título corto | Estado | Evidencia |
 | :--- | :--- | :--- | :--- |
-| #1 | Arquitectura Console v2 (Symfony 7, prompts, tests) | 🟡 En progreso | — |
-| #2 | Comandos de usuario (`make:command` + auto-discovery) | ⬜ Pendiente | Depende de la base de #1 (Application + discovery) |
+| #1 | Arquitectura Console v2 (Symfony 7, prompts, tests) | ✅ Completado | `9c643fd`, `f7f420e` — PHPUnit 5/5 (32 asserts) |
+| #2 | Comandos de usuario (`make:command` + auto-discovery) | ✅ Completado | `9c643fd` (discovery) + fix `MakeCommand` — test E2E `testMakeCommandGeneratesDiscoverableUserCommand` |
 | #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ⬜ Pendiente | Depende de `bin/antonella` + Application de #1 |
 | #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ⬜ Pendiente | Requiere `nikic/php-parser` (añadido en #1) |
 | #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | Independiente; consume docker-compose del plugin |
@@ -24,24 +24,24 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 ## Issue #1: `[RFC / Roadmap] Arquitectura Antonella Console v2.0 — Consola desacoplada en require-dev y suite de tests`
 
-- **Estado:** 🟡 En progreso.
+- **Estado:** ✅ Completado — commits `9c643fd`, `f7f420e`. PHPUnit **5 tests / 32 asserts OK** (`vendor/bin/phpunit`).
 - **Checklist:**
-  - [ ] Actualizar baseline CLI a PHP `>= 8.2` y `symfony/console: ^7.0`
-  - [ ] Integrar `laravel/prompts` y `nunomaduro/termwind` para UX interactiva en desarrollo
-  - [ ] Implementar auto-discovery real de comandos propios del usuario (`src/Commands/` del proyecto cliente)
-  - [ ] Mantener el comportamiento actual de `serve` y `docker` sin separarlos en `docker:up`/`docker:down`
-  - [ ] Incluir `phpunit/phpunit` (`^10.5 || ^11.0`) en `require-dev`, con `phpunit.xml.dist`, carpeta `tests/` y ejecución mediante `php vendor/bin/antonella test`
-  - [ ] Mantener tabla de aliases retrocompatibles v1 (`make`, `helper`, `widget`, `cpt`, `block`, `react`, `add`, `remove`, `makeup`, `namespace`, `updateproject`, `add:action`, `add:filter`, `test`)
+  - [x] Baseline PHP `>= 8.2` y `symfony/console: ^7.0` — `composer.json` (`9c643fd`); los 17 comandos migrados a `execute(): int` + `Command::SUCCESS`
+  - [x] `laravel/prompts` + `nunomaduro/termwind` en `require` (`9c643fd`)
+  - [x] Auto-discovery de comandos de usuario — `Antonella\Application::loadCommands()` escanea `{proyecto}/src/Commands` con el namespace leído del `composer.json` cliente; cubierto por test
+  - [x] `serve`/`docker` intactos — `ServeCommand` solo migrado a Symfony 7, comportamiento `docker-compose up` sin cambios
+  - [x] `phpunit` `^10.5 || ^11.0` en `require-dev` + `phpunit.xml.dist` + `tests/` + comando `test` (`TestCommand` → `vendor/bin/phpunit` del proyecto)
+  - [x] Aliases v1 — mapa `Application::ALIASES` (`make`→`make:controller`, `helper`, `widget`, `cpt`, `block`, `react`→`make:block`, `updateproject`→`refresh`) vía `setAliases` + `find()`; `add`, `remove`, `makeup`, `namespace`, `add:action`, `add:filter`, `test` ya conservan su nombre
 
 ## Issue #2: `feat(console): Sistema extensible de comandos de usuario (make:command + Auto-Discovery)`
 
-- **Estado:** ⬜ Pendiente.
-- **Justificación:** `MakeCommand` heredado apunta a `dev/Commands` (ruta v1); el auto-discovery de #1 es prerequisito para que los comandos del usuario se carguen sin registro manual.
+- **Estado:** ✅ Completado — verificado con test E2E (`testMakeCommandGeneratesDiscoverableUserCommand`).
+- **Implementación:** `MakeCommand` corregido: genera en `src/Commands/` (era `dev/Commands`), namespace del cliente (`{NS}\Commands` en vez de `Antonella\Commands` hardcodeado), stub resuelto por `getPath('stubs')` (override publicable en `dev/stubs/` o `src/Stubs/` del paquete) y stub modernizado (`extends Antonella\Commands\BaseCommand`, `execute(): int`, `return self::SUCCESS`).
 - **Criterios de aceptación:**
-  - [ ] Generación de clase de comando desde stub limpio en `src/Commands/`
-  - [ ] Escaneo configurable de directorios de comandos del proyecto cliente (`src/Commands/`)
-  - [ ] Invocación directa vía `vendor/bin/antonella` / `composer antonella` (sin comando `install:launcher`)
-  - [ ] Aislamiento total respecto al runtime de producción de WordPress
+  - [x] Generación de clase de comando desde stub limpio en `src/Commands/` — ✅ `command.stub` v2
+  - [x] Escaneo configurable de directorios de comandos del proyecto cliente (`src/Commands/`) — ✅ `Application::loadCommands()`
+  - [x] Invocación directa vía `vendor/bin/antonella` / `composer antonella` (sin `install:launcher`) — ✅ `"bin": ["bin/antonella"]` + `$_composer_autoload_path`
+  - [x] Aislamiento total respecto al runtime de producción — ✅ el paquete es `require-dev`; `.antonellaignore` del template lo excluye del `.zip`
 
 ## Issue #3: `feat(build): Soporte .antonellaignore, build aislado (--no-dev), detección de código huérfano y compatibilidad de módulos`
 

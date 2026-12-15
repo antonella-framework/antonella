@@ -66,4 +66,30 @@ final class ApplicationTest extends TestCase
         $this->assertTrue($app->has('acme:task'));
         $this->assertInstanceOf(\Acme\Commands\MyTaskCommand::class, $app->find('acme:task'));
     }
+
+    public function testMakeCommandGeneratesDiscoverableUserCommand(): void
+    {
+        $dir = sys_get_temp_dir() . '/ant-proj-' . uniqid();
+        mkdir($dir . '/src/Commands', 0777, true);
+        file_put_contents(
+            $dir . '/composer.json',
+            json_encode(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]])
+        );
+
+        $app = new Application($dir);
+        $tester = new \Symfony\Component\Console\Tester\CommandTester($app->find('make:command'));
+        $status = $tester->execute(['name' => 'Deploy', 'short-code' => 'acme:deploy']);
+
+        $this->assertSame(0, $status);
+        $file = $dir . '/src/Commands/DeployCommand.php';
+        $this->assertFileExists($file);
+        $code = file_get_contents($file);
+        $this->assertStringContainsString('namespace Acme\\Commands;', $code);
+        $this->assertStringContainsString("'acme:deploy'", $code);
+        $this->assertStringContainsString('use Antonella\\Commands\\BaseCommand;', $code);
+
+        // A fresh Application boots the generated command automatically.
+        $app2 = new Application($dir);
+        $this->assertTrue($app2->has('acme:deploy'));
+    }
 }
