@@ -78,58 +78,45 @@ class MakeCPT extends BaseCommand {
      */
     public function makeCpt($name, $output)
     {
-        
-		if (isset($name) and !empty($name)) {
-
-            // Si existe no lo añadimos
-            $className = sprintf('\\%1$s\\Config', $this->getNamespace());
-            $config = new $className();
-
-            $cpts = $config->post_types;
-            $find = false;
-            foreach ($cpts as $cpt) {
-                if ( in_array($name, [ $cpt['singular'] ]) || 
-                     in_array(mb_strtolower($name),[ mb_strtolower($cpt['singular']), mb_strtolower($cpt['slug']) ])) {
-                    $find = true;
-                    break;
-                }
-            }
-            
-            if ( $find ) {
-                $output->writeln("<info>Warning !!! The Custom Post Type \"$name\" was already created</info>");
-                die();
-            }
-
-            // Abrir el archivo
-            $slash = DIRECTORY_SEPARATOR;
-            $archivo = $this->getPath('config');
-            $abrir = fopen($archivo, 'r+');
-            $contenido = fread($abrir, filesize($archivo));
-            fclose($abrir);
-            //Separar linea por linea
-            $contenido = explode("\n", $contenido);
-            //Modificar linea deseada
-            for ($i = 0; $i < sizeof($contenido); ++$i) {
-                if (strpos($contenido[$i], 'public $post_types = [') !== false) {
-                    $contenido[$i] = '    public $post_types = [
-        [
-            "singular"      => "'.$name.'",
-            "plural"        => "'.$name.'s",
-            "slug"          => "'.$this->slug_title($name).'",
-            "position"      => 99,
-            "taxonomy"      => [],
-            "image"         => "antonella-icon.png",
-            "gutemberg"     => true
-        ],
-';
-                }
-            }
-            $contenido = implode("\n", $contenido);
-            file_put_contents($archivo, $contenido);
-            $output->writeln("<info>Add new Custom PostType {$name} in src/Config.php file</info>");
-        } else {
+		if (!isset($name) || empty($name)) {
             $output->writeln("<error>The name is required</error>");
-        }		
+            return;
+        }
+
+        // Dedupe against v2 config/cpt.php or v1 $post_types
+        if ($this->usesModularConfig()) {
+            $cpts = \Antonella\Classes\ConfigEditor::readArray($this->getPath('config_dir').'/cpt.php');
+        } else {
+            $className = sprintf('\\%1$s\\Config', $this->getNamespace());
+            $cpts = (new $className())->post_types ?? [];
+        }
+
+        foreach ($cpts as $cpt) {
+            $singular = $cpt['singular'] ?? '';
+            $slug = $cpt['slug'] ?? '';
+            if ($name === $singular || in_array(mb_strtolower($name), [mb_strtolower($singular), mb_strtolower($slug)], true)) {
+                $output->writeln("<info>⚠️  The Custom Post Type \"{$name}\" already exists — skipping</info>");
+                return;
+            }
+        }
+
+        $element = sprintf(
+            "[\n"
+            . "            'singular'  => '%s',\n"
+            . "            'plural'    => '%ss',\n"
+            . "            'slug'      => '%s',\n"
+            . "            'position'  => 99,\n"
+            . "            'taxonomy'  => [],\n"
+            . "            'image'     => 'antonella-icon.png',\n"
+            . "            'gutenberg' => true,\n"
+            . "        ]",
+            $name,
+            $name,
+            $this->slug_title($name)
+        );
+
+        $this->enqueueToConfig('cpt', $element, '$post_types', $output);
+        $output->writeln("<info>Add new Custom PostType {$name}</info>");
     }
 
 	

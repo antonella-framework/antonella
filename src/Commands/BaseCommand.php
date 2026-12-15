@@ -249,10 +249,54 @@ class BaseCommand extends Command
 
     /**
      * devuelve una instancia de la clase Config llamada dinámicamente
+     * (solo proyectos v1 con src/Config.php de propiedades públicas)
      */
     public function newConfig()
     {
         $classConfig = sprintf('%1$s\Config', $this->getNamespace());
         return new $classConfig();
+    }
+
+    /**
+     * True cuando el proyecto usa la estructura modular config/*.php (v2).
+     */
+    public function usesModularConfig(): bool
+    {
+        return is_dir($this->paths['config_dir']);
+    }
+
+    /**
+     * Encola un fragmento de configuración: config/{key}.php (v2) o la
+     * propiedad legacy de src/Config.php (v1).
+     *
+     * @param string $key            archivo config (sin .php), p.ej. 'actions'
+     * @param string $elementCode    código del elemento, sin coma final
+     * @param string $legacyProperty propiedad v1 (p.ej. '$add_action')
+     */
+    protected function enqueueToConfig(string $key, string $elementCode, string $legacyProperty, $output = null): bool
+    {
+        if ($this->usesModularConfig()) {
+            $file = $this->paths['config_dir'] . '/' . $key . '.php';
+            if (!is_file($file)) {
+                file_put_contents($file, "<?php\n\nreturn [\n];\n");
+            }
+            $ok = \Antonella\Classes\ConfigEditor::appendToReturnArray($file, $elementCode);
+            if ($output) {
+                $output->writeln($ok
+                    ? "<success>✅ Entrada añadida a config/{$key}.php</success>"
+                    : "<error>❌ No se pudo escribir en config/{$key}.php</error>");
+            }
+            return $ok;
+        }
+
+        $file = $this->paths['config']; // src/Config.php (v1)
+        $ok = is_file($file)
+            && \Antonella\Classes\ConfigEditor::appendToPropertyArray($file, $legacyProperty, $elementCode);
+        if ($output) {
+            $output->writeln($ok
+                ? "<success>✅ Entrada añadida a src/Config.php ({$legacyProperty})</success>"
+                : "<error>❌ No se pudo escribir en src/Config.php</error>");
+        }
+        return $ok;
     }
 }

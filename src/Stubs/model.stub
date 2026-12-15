@@ -1,0 +1,13 @@
+<?php
+
+namespace %NAMESPACE%\Models;
+
+/**
+ * %CLASSNAME% — lightweight $wpdb model (0 dependencies).
+ * Declare the table in config/database.php so Install creates it.
+ */
+class %CLASSNAME% extends Model
+{
+    /** Table name WITHOUT the WP prefix. */
+    protected static string $table = '%TABLE%';
+}
