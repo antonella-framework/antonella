@@ -159,6 +159,13 @@ final class StaticAuditor
                 $findings[] = new Finding(Finding::WARNING, $rel, $n, 'NO_NONCE_OR_CAPABILITY', 'Write call in a file with no nonce/capability check detected.');
             }
 
+            // 7b. OOP encapsulation violations: reflection-based access to
+            // private/protected members bypasses the class contract.
+            if (preg_match('/->setAccessible\s*\(\s*true\s*\)/', $line)
+                || preg_match('/Reflection(Property|Method)\s*\(/', $line)) {
+                $findings[] = new Finding(Finding::WARNING, $rel, $n, 'ENCAPSULATION_BREAK', 'Reflection access to non-public members — use the class public API.');
+            }
+
             // 8. Top-level procedural functions (OOP encapsulation).
             if (!str_contains($code, 'class ') && preg_match('/^function\s+\w+\s*\(/', $trim)) {
                 $findings[] = new Finding(Finding::INFO, $rel, $n, 'PROCEDURAL_FUNCTION', 'Top-level function in a class-less file — consider moving it into a class/service.');

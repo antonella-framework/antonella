@@ -21,7 +21,7 @@ final class PluginCheckRunner
         }
 
         $cmd = sprintf(
-            'docker compose exec -T wpcli wp plugin check %s --format=json 2>&1',
+            'docker compose exec -T wpcli wp plugin check %s --format=json --allow-root 2>&1',
             escapeshellarg($slug)
         );
 

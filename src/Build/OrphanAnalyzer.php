@@ -17,9 +17,17 @@ final class OrphanAnalyzer
 {
     private const DEV_NAMESPACES = [
         'Symfony\\Component\\Console',
-        'Antonella\\',
         'PHPUnit\\',
         'Composer\\',
+        // The Antonella CLI package itself. NOT 'Antonella\\' alone: after
+        // `antonella namespace` the plugin's own code lives under
+        // Antonella\<PluginNS>, which must never be flagged.
+        'Antonella\\Commands',
+        'Antonella\\Build',
+        'Antonella\\Audit',
+        'Antonella\\Classes',
+        'Antonella\\Tests',
+        'Antonella\\Application', // exact-match leaf class
     ];
 
     private const DEV_FUNCTIONS = ['dd', 'dump', 'ray', 'var_dump'];
