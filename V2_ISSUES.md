@@ -16,7 +16,7 @@ registra estado + evidencia (commits/tests) de la implementación en este repo.
 | #2 | Comandos de usuario (`make:command` + auto-discovery) | ✅ Completado | `9c643fd` (discovery) + fix `MakeCommand` — test E2E `testMakeCommandGeneratesDiscoverableUserCommand` |
 | #3 | Build `.antonellaignore` + `--no-dev` + código huérfano | ✅ Completado | `de37426` — 25/25 tests (4 suites) |
 | #4 | Generadores v2 + AST en `config/*.php` + `config:list` | ✅ Completado | `57b7ab2` — **34/34 tests (110 asserts)** |
-| #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ⬜ Pendiente | Independiente; consume docker-compose del plugin |
+| #5 | `doctor`/`audit` híbrido (estático + Plugin Check Docker) | ✅ Completado | `d46837c` — **44/44 tests (127 asserts)** |
 
 Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificado
 
@@ -69,9 +69,10 @@ Leyenda: ⬜ pendiente · 🟡 en progreso/parcial · ✅ completado y verificad
 
 ## Issue #5: `feat(audit): Comando doctor / audit híbrido (Estático OOP/Seguridad + WP-CLI Plugin Check en Docker)`
 
-- **Estado:** ⬜ Pendiente.
-- **Justificación:** independiente del resto; aprovecha `plugin-check` preinstalado en el docker-compose del plugin.
+- **Estado:** ✅ Completado — commit `d46837c`. PHPUnit **44/44 tests (127 asserts)** totales.
 - **Criterios de aceptación:**
-  - [ ] Modo estático offline: `ABSPATH`, nonces/capabilities/sanitización, `$wpdb->prepare()`, encapsulación OOP, dependencias dev huérfanas
-  - [ ] Modo WP-CLI Plugin Check: `docker compose exec -T wpcli wp plugin check <slug> --format=json`, parseo JSON y salida con `termwind`
-  - [ ] Flag `--audit` en `build` para auditar antes de empaquetar
+  - [x] Modo estático offline — `src/Audit/StaticAuditor.php`: `ABSPATH` guard, lecturas de superglobales sin sanitización, `echo` de entrada sin escape, familia `eval`/`exec`, `$wpdb` sin `prepare()`, escrituras sin nonce/capability, funciones top-level (encapsulación OOP); `vendor/`/`dev/`/`tests/`/`node_modules/` excluidos; reintento de lectura por bloqueo AV
+  - [x] Modo WP-CLI Plugin Check — `src/Audit/PluginCheckRunner.php`: `docker compose exec -T wpcli wp plugin check <slug> --format=json`, JSON (formato actual y variante `results`) normalizado a `Finding`s, error claro sin docker
+  - [x] Salida `termwind` — reporte `doctor` con severidades coloreadas
+  - [x] Flag `--audit` en `build` — ya estaba enganchado; ahora `doctor` existe y lo satisface (aborta el empaquetado si falla)
+  - [x] Alias `audit` → `doctor` en `Application::ALIASES`
