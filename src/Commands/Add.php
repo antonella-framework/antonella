@@ -83,7 +83,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require jenssegers/blade 2>&1', $composerOutput, $returnCode);
+        exec('composer require jenssegers/blade --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -98,6 +98,7 @@ class Add extends BaseCommand
             $output->writeln('<info>📚 You can now use Blade templates in your project</info>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -121,7 +122,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require --dev...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require symfony/var-dumper --dev 2>&1', $composerOutput, $returnCode);
+        exec('composer require symfony/var-dumper --dev --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -137,6 +138,7 @@ class Add extends BaseCommand
             $output->writeln('<info>💡 Example: dd($variable); // Dies and dumps the variable</info>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -172,7 +174,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require antonella-framework/wordpress-eloquent-models 2>&1', $composerOutput, $returnCode);
+        exec('composer require antonella-framework/wordpress-eloquent-models --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -188,6 +190,7 @@ class Add extends BaseCommand
             $output->writeln('<comment>💡 Tip: Use models like User, Post, Comment, etc. with Eloquent syntax</comment>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             $output->writeln('<info>💡 Make sure the package antonella-framework/wordpress-eloquent-models exists</info>');
             return 1;
         }

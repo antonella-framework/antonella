@@ -160,7 +160,7 @@ class NamespaceCommand extends BaseCommand {
                 $progressBar->setMessage('Regenerating autoloader...');
                 $composerOutput = [];
                 $returnCode = 0;
-                exec('composer dump-autoload 2>&1', $composerOutput, $returnCode);
+                exec('composer dump-autoload --no-interaction 2>&1', $composerOutput, $returnCode);
                 $progressBar->advance();
                 
                 $progressBar->finish();

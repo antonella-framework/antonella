@@ -84,7 +84,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
         $progressBar->setMessage('Running composer remove...');
         sleep(1);
         
-        exec('composer remove symfony/var-dumper 2>&1', $composerOutput, $returnCode);
+        exec('composer remove symfony/var-dumper --dev --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing removal...');
@@ -99,6 +99,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
             $output->writeln('<info>🧹 dd() and dump() functions are no longer available</info>');
         } else {
             $output->writeln('<error>❌ Removal failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -132,7 +133,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
         $progressBar->setMessage('Running composer remove...');
         sleep(1);
         
-        exec('composer remove jenssegers/blade 2>&1', $composerOutput, $returnCode);
+        exec('composer remove jenssegers/blade --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing removal...');
@@ -147,6 +148,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
             $output->writeln('<info>🧹 Blade templates are no longer available in your project</info>');
         } else {
             $output->writeln('<error>❌ Removal failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -181,7 +183,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
         $progressBar->setMessage('Running composer remove...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer remove antonella-framework/wordpress-eloquent-models 2>&1', $composerOutput, $returnCode);
+        exec('composer remove antonella-framework/wordpress-eloquent-models --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing removal...');
@@ -197,6 +199,7 @@ use Symfony\Component\Console\Formatter\OutputFormatterStyle;
             $output->writeln('<comment>💡 Tip: You can reinstall anytime with "php antonella add model"</comment>');
         } else {
             $output->writeln('<error>❌ Removal failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             $output->writeln('<info>💡 Make sure the package antonella-framework/wordpress-eloquent-models is installed</info>');
             return 1;
         }
