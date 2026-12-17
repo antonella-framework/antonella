@@ -1,0 +1,18 @@
+<?php
+
+namespace %NAMESPACE%\Models;
+
+use AntonellaFramework\WP\Eloquent\Model;
+
+/**
+ * %CLASSNAME% — Eloquent model (requires
+ * antonella-framework/wordpress-eloquent-models).
+ */
+class %CLASSNAME% extends Model
+{
+    protected $table = '%TABLE%';
+    protected $primaryKey = 'id';
+    public $timestamps = false;
+
+    protected $fillable = [];
+}

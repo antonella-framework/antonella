@@ -26,7 +26,7 @@ class NamespaceCommand extends BaseCommand {
        
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -48,7 +48,13 @@ class NamespaceCommand extends BaseCommand {
             try {
                 // Generate or get new namespace
                 $inputNamespace = $input->getArgument('namespace');
-                $newname = sprintf('Antonella\\%1$s', strtoupper($inputNamespace) ?: $this->get_rand_letters());
+                // Interpolated into composer.json + every source file —
+                // must be a bare PHP identifier.
+                if ($inputNamespace !== null && !preg_match('/^[A-Za-z_]\w*$/', (string) $inputNamespace)) {
+                    $output->writeln('<error>❌ Invalid namespace — letters, digits and underscores only</error>');
+                    return self::FAILURE;
+                }
+                $newname = sprintf('Antonella\\%1$s', strtoupper((string) $inputNamespace) ?: $this->get_rand_letters());
                 $newname_c = str_replace('\\', '\\\\', $newname);		// for composer.json
                 
                 $slash = DIRECTORY_SEPARATOR;
@@ -96,10 +102,9 @@ class NamespaceCommand extends BaseCommand {
                 $coreFilesUpdated = 0;
                 foreach ($files as $file) {
                     if (file_exists($file)) {
-                        $core = file_get_contents($file);
-                        $core = str_replace($namespace, $newname, $core);
-                        file_put_contents($file, $core);
-                        $coreFilesUpdated++;
+                        if (\Antonella\Classes\NamespaceRewriter::rewriteFile($file, $namespace, $newname)) {
+                            $coreFilesUpdated++;
+                        }
                     }
                 }
                 $progressBar->advance();
@@ -121,6 +126,14 @@ class NamespaceCommand extends BaseCommand {
                 
                 $filesUpdated = 0;
                 $dirStack = [$dirName];
+                // v2: config/*.php also carry namespaced callbacks, and
+                // tests/ reference plugin classes by namespace too.
+                foreach (['config', 'tests'] as $extra) {
+                    $extraDir = $this->getDirBase().$slash.$extra;
+                    if (is_dir($extraDir)) {
+                        $dirStack[] = realpath($extraDir).$slash;
+                    }
+                }
                 while (!empty($dirStack)) {
                     $currentDir = array_pop($dirStack);
                     $dir = dir($currentDir);
@@ -131,11 +144,11 @@ class NamespaceCommand extends BaseCommand {
                         if (is_dir($currentDir.$node)) {
                             array_push($dirStack, $currentDir.$node.$slash);
                         }
-                        if (is_file($currentDir.$node)) {
-                            $file = file_get_contents($currentDir.$node);
-                            $updatedFile = str_replace($namespace, $newname, $file);
-                            if ($file !== $updatedFile) {
-                                file_put_contents($currentDir.$node, $updatedFile);
+                        if (is_file($currentDir.$node) && pathinfo($currentDir.$node, PATHINFO_EXTENSION) === 'php') {
+                            // Token-based rewrite: replaces the namespace only in
+                            // PHP name/string tokens, so substrings like
+                            // INFORMATION_SCHEMA or CHARSET stay untouched.
+                            if (\Antonella\Classes\NamespaceRewriter::rewriteFile($currentDir.$node, $namespace, $newname)) {
                                 $filesUpdated++;
                             }
                         }
@@ -147,7 +160,7 @@ class NamespaceCommand extends BaseCommand {
                 $progressBar->setMessage('Regenerating autoloader...');
                 $composerOutput = [];
                 $returnCode = 0;
-                exec('composer dump-autoload 2>&1', $composerOutput, $returnCode);
+                exec('composer dump-autoload --no-interaction 2>&1', $composerOutput, $returnCode);
                 $progressBar->advance();
                 
                 $progressBar->finish();
@@ -171,6 +184,8 @@ class NamespaceCommand extends BaseCommand {
                 return 1;
             }
         }
+
+        return self::SUCCESS;
 	}
 	
 	/** 
@@ -181,8 +196,8 @@ class NamespaceCommand extends BaseCommand {
 		
 		if ($length > 0) {
             $rand_id = '';
+            mt_srand((int) (microtime(true) * 1000000));
             for ($i = 1; $i <= $length; ++$i) {
-                mt_srand((float) microtime() * 1000000);
                 $num = mt_rand(1, 26);
                 $rand_id .= $this->assign_rand_value($num);
             }
@@ -227,5 +242,5 @@ class NamespaceCommand extends BaseCommand {
 
         return $rand_value;
     }
-	
+
 } /* generated with antollena framework */

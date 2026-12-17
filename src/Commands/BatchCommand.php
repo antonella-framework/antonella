@@ -25,7 +25,7 @@ class BatchCommand extends BaseCommand {
        
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
 		
 		$files = [
@@ -59,6 +59,9 @@ class BatchCommand extends BaseCommand {
 			$output->writeln("*** Run command: [$command]");
 			system("$command");
 		}
+
+		return self::SUCCESS;
 	}
-	
+
 } /* generated with antollena framework */
+    

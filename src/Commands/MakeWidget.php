@@ -32,7 +32,7 @@ class MakeWidget extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -44,13 +44,12 @@ class MakeWidget extends BaseCommand {
         $output->writeln('   Creating new WordPress widget...');
         $output->writeln('');
 
-        $inputName = $input->getArgument('name');
-        if (empty($inputName)) {
-            $output->writeln('<error>❌ Widget name cannot be empty</error>');
+        $inputName = $this->nameArg($input, $output);
+        if ($inputName === null) {
             $output->writeln('<info>💡 Example: php antonella make:widget MyWidget</info>');
-            return 1;
+            return self::FAILURE;
         }
-        
+
         $name = $this->prepare(ucfirst($inputName));
         $option = $input->getOption('enque');
         
@@ -63,7 +62,10 @@ class MakeWidget extends BaseCommand {
             $output->writeln('<error>❌ Error creating widget: ' . $e->getMessage() . '</error>');
             return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
 
 	
 	/**
@@ -89,8 +91,7 @@ class MakeWidget extends BaseCommand {
         // Crea una clase a partir de una fichero plantilla (dev/stubs/controller.stub)
         $StubGenerator = 'Antonella\Classes\StubGenerator';
         $stub = new $StubGenerator(
-            'vendor/antonella-framework/antonella/src/Stubs/widget.stub',
-          //  $this->getPath('stubs', 'widget'),	//__DIR__ . '/dev/stubs/widget.stub',
+            $this->getPath('stubs', 'widget'),
             $target
         );
 
@@ -101,27 +102,20 @@ class MakeWidget extends BaseCommand {
 
         /* Comprobamos si hemos pasado el parametro --enque */
         if ($option) {
-            $target = $this->getPath('config');							// src/config.php
-            $content = explode("\n", file_get_contents($target));
-
-            $this->__search_and_replace($content,
-            [
-                'public$widgets=[];' => sprintf("\tpublic \$widgets = [ \n\t\t__NAMESPACE__ . '\Widgets\%s'\n\t];", $data),
-                'public$widgets=[' => sprintf("\tpublic \$widgets = [ \n\t\t__NAMESPACE__ . '\Widgets\%s',", $data),	// append
-            ]);
-
-            $newContent = implode("\n", $content);
-            file_put_contents($target, $newContent);
-
-            $output->writeln("<info>The Config.php File has been updated</info>");
+            if ($this->usesModularConfig()) {
+                $element = sprintf("%s\\Widgets\\%s::class", $namespace, $data);
+            } else {
+                $element = sprintf("__NAMESPACE__ . '\\Widgets\\%s'", $data);
+            }
+            $this->enqueueToConfig('widgets', $element, '$widgets', $output);
 		}
 
         $output->writeln("<info>The Widget $data.php created into src/Widgets folder</info>");
 	}
 
     private function prepare($name) {
-        $name = rtrim($name, '.php');                               // removemos el .php
-        $name = rtrim($name, 'Widget').'Widget';                    // removemos el sufix 'Widget' y lo añadimos
+        $name = preg_replace('/\.php$/i', '', $name);               // removemos el .php
+        $name = preg_replace('/Widget$/', '', $name).'Widget';      // removemos el sufix 'Widget' y lo añadimos
 
         return $name;
     }

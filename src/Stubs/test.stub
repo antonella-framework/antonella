@@ -1,0 +1,13 @@
+<?php
+
+namespace %NAMESPACE%\Tests;
+
+use PHPUnit\Framework\TestCase;
+
+final class %CLASSNAME% extends TestCase
+{
+    public function test_example(): void
+    {
+        $this->assertTrue(true);
+    }
+}

@@ -29,7 +29,7 @@ class MakeCommand extends BaseCommand {
        
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -41,17 +41,20 @@ class MakeCommand extends BaseCommand {
         $output->writeln('   Creating new console command...');
         $output->writeln('');
         
-        $name = $input->getArgument('name');
-        $shortCode = $input->getArgument('short-code');
-        
-        if (empty($name) || empty($shortCode)) {
-            $output->writeln('<error>❌ Command name and short-code cannot be empty</error>');
+        $name = $this->nameArg($input, $output);
+        $shortCode = (string) $input->getArgument('short-code');
+
+        if ($name === null) {
             $output->writeln('<info>💡 Example: php antonella make:command MyCommand my:command</info>');
-            return 1;
+            return self::FAILURE;
         }
-        
+        if (!preg_match('/^[a-z0-9:_-]+$/i', $shortCode)) {
+            $output->writeln('<error>❌ Invalid short-code — use letters, digits, colon, dash, underscore</error>');
+            return self::FAILURE;
+        }
+
         $data = [
-			'name' => rtrim($name, '.php'),   // removemos el .php si esta incluido
+			'name' => $name,
 			'short_code' => $shortCode
 		];
 		
@@ -59,12 +62,12 @@ class MakeCommand extends BaseCommand {
         
         try {
             $this->makeNewCommand($data, $output);
-            return 0;
+            return self::SUCCESS;
         } catch (\Exception $e) {
             $output->writeln('<error>❌ Error creating command: ' . $e->getMessage() . '</error>');
-            return 1;
+            return self::FAILURE;
         }
-	}
+    }
     /**
      * Crea un fichero helpers para albergar funciones auxiliares.
      *
@@ -78,23 +81,26 @@ class MakeCommand extends BaseCommand {
         $this->namespace = $this->getNamespace();
 		$name = strrpos($name, 'Command') === false ? $name.'Command' : $name;
 		$target = $this->getPath('commands', $name);
-		
-		// Crea una clase a partir de una fichero plantilla (dev/stubs/command.stub)
+
+		if (!is_dir(dirname($target))) {
+			mkdir(dirname($target), 0755, true);
+		}
+
+		// Stub: published override in dev/stubs or package stub (src/Stubs)
         $StubGenerator = 'Antonella\Classes\StubGenerator';
         $stub = new $StubGenerator(
-            'vendor/antonella-framework/antonella/src/Stubs/command.stub',
-            //$this->getPath('stubs', 'command'),				// 'dev/stubs/command.stub',
+            $this->getPath('stubs', 'command'),
             $target
         );
-		
+
 		// remplace
 		$stub->render([
-			'%NAMESPACE%' => 'Antonella\\Commands',
+			'%NAMESPACE%' => $this->namespace . '\\Commands',
 			'%CLASSNAME%' => $name,
 			'%SHORTCODE%' => $short_code
 		]);
-		
-		$output->writeln("<info>The ClassName $name.php created into dev/Commands folder</info>");
+
+		$output->writeln("<info>The ClassName $name.php created into src/Commands folder</info>");
     }
     
 }

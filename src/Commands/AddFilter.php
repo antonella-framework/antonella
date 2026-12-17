@@ -32,7 +32,7 @@ class AddFilter extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -47,7 +47,10 @@ class AddFilter extends BaseCommand {
         $data = $input->getArgument('data');
 		$option = $input->getOption('enque');
 		$this->addFilter($data, $output, $option);
-	}
+	
+
+        return self::SUCCESS;
+    }
 	
 	/**
      *	Añade un hook de tipo filter y lo encola al array $add_filter[] del fichero config.php.
@@ -65,9 +68,6 @@ class AddFilter extends BaseCommand {
 			// Parse input data with validation
 			$output->writeln('<comment>🔍 Parsing filter hook data...</comment>');
 			
-			// cargamos la clase Config dinámicamente
-			$config = $this->newConfig();
-
 			list($tag, $callable, $priority, $args) = array_pad(explode(':', $data), 4, null);
 			
 			if (!$tag || !$callable) {
@@ -79,7 +79,17 @@ class AddFilter extends BaseCommand {
 			$priority = $priority ?? 10; 		// IF IS_NULL asigna le 10
 			$args = $args ?? 1; 				// Si IS_NULL asigna le 1
 			list($controller, $method) = array_pad(explode('@', $callable), 2, 'index');
-			
+
+			// Components end up in file paths / method names — validate them.
+			try {
+			    $tag = $this->cleanName($tag, '/^[\w.-]+$/');
+			    $controller = $this->cleanName($controller);
+			    $method = $this->cleanName($method);
+			} catch (\InvalidArgumentException $e) {
+			    $output->writeln('<error>❌ ' . $e->getMessage() . '</error>');
+			    return 1;
+			}
+
 			$output->writeln(sprintf('<info>⚙️  Processing: %s -> %s@%s (priority: %s, args: %s)</info>', $tag, $controller, $method, $priority, $args));
 			$output->writeln('');
 			
@@ -98,49 +108,38 @@ class AddFilter extends BaseCommand {
 				$output->writeln("<info>📝 Method '$method' already exists in Controller '$class'</info>");
 			}
 
-			/* Encolamos el metodo al array $add_filter[] de config.php */
+			/* Encolamos el metodo a config/filters.php (v2) o src/Config.php (v1) */
 			if ($option) {
 				$output->writeln('');
 				$output->writeln('<comment>📦 Updating configuration file...</comment>');
-				
-				try {
-					$target = $this->getPath('config');						// src/config.php
-					
-					if (!file_exists($target)) {
-						$output->writeln('<error>❌ Configuration file not found: ' . $target . '</error>');
-						return 1;
-					}
-					
-					$content = explode("\n", file_get_contents($target));
 
-					// $class = ltrim($class, $namespace); // removemos el namespace
-					$class = substr( $class, strlen($namespace));
-					
-					//$key = [$tag, [$this->getNamespace().$class,$method]];
-					$key = [$tag, $this->getNamespace().$class, $method];
-					if ( $this->__in_array($key, $config->add_filter) ) {
-						$output->writeln("<info>⚠️  Filter hook already exists in \$add_filter[] - skipping duplicate</info>");
+				try {
+					$classRel = substr($class, strlen($namespace)); // \Controllers\Foo
+					$key = [$tag, $class, $method];
+
+					if ($this->usesModularConfig()) {
+						$existing = \Antonella\Classes\ConfigEditor::readArray($this->getPath('config_dir').'/filters.php');
+						$element = sprintf("['%s', [%s::class, '%s'], %d, %d]", $tag, $class, $method, (int)$priority, (int)$args);
+					} else {
+						$config = $this->newConfig();
+						$existing = $config->add_filter ?? [];
+						$element = sprintf("['%s', [__NAMESPACE__ . '%s','%s'], %d, %d]", $tag, $classRel, $method, (int)$priority, (int)$args);
+					}
+
+					if ($this->__in_array($key, $existing)) {
+						$output->writeln('<info>⚠️  Filter hook already exists — skipping duplicate</info>');
 						return 0;
 					}
 
-					$this->__search_and_replace($content,
-					[
-						'public$add_filter=[];' => sprintf("\tpublic \$add_filter = [\n\t\t['%s', [__NAMESPACE__ . '%s','%s'], %s, %s]\n\t];", $tag, $class, $method, $priority, $args),
-						'public$add_filter=[' => sprintf("\tpublic \$add_filter = [\n\t\t['%s', [__NAMESPACE__ . '%s','%s'], %s, %s]", $tag, $class, $method, $priority, $args),	// append
-					]);
+					$this->enqueueToConfig('filters', $element, '$add_filter', $output);
 
-					$newContent = implode("\n", $content);
-					file_put_contents($target, $newContent);
-					$output->writeln("<success>✅ Filter hook added to \$add_filter[] array</success>");
-					$output->writeln("<success>✅ Config.php file has been updated successfully</success>");
-					
 				} catch (\Exception $e) {
 					$output->writeln('<error>❌ Error updating configuration: ' . $e->getMessage() . '</error>');
 					return 1;
 				}
 			} else {
 				$output->writeln('');
-				$output->writeln('<info>💡 Tip: Use --enque (-e) flag to add this hook to config.php</info>');
+				$output->writeln('<info>💡 Tip: Use --enque (-e) flag to add this hook to config</info>');
 			}
 			
 			$output->writeln('');

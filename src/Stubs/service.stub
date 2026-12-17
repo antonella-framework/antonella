@@ -1,0 +1,15 @@
+<?php
+
+namespace %NAMESPACE%\Services;
+
+/**
+ * %CLASSNAME% — business logic service.
+ * @see src/Services/Service.php
+ */
+class %CLASSNAME% extends Service
+{
+    public function handle(): void
+    {
+        // TODO: implement service logic
+    }
+}

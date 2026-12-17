@@ -28,7 +28,7 @@ class Add extends BaseCommand
              ->addArgument('module', InputArgument::REQUIRED, 'Blade, DD or Model');
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -50,12 +50,16 @@ class Add extends BaseCommand
                 $output->writeln('<info>💡 Available modules: blade, dd, model</info>');
                 return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
     protected function AddBlade(InputInterface $input, OutputInterface $output)
     {
         $output->writeln('<info>🔧 Blade Template System Installation</info>');
         $output->writeln('   Adding powerful template engine to your project...');
         $output->writeln('');
+        $this->warnIlluminateConflicts('blade', $output);
         
         $helper = $this->getHelper('question');
         $question = new ConfirmationQuestion('<info>❓ Do you want to install Blade template system? (y/N) </info>', false);
@@ -79,7 +83,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require jenssegers/blade 2>&1', $composerOutput, $returnCode);
+        exec('composer require jenssegers/blade --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -94,6 +98,7 @@ class Add extends BaseCommand
             $output->writeln('<info>📚 You can now use Blade templates in your project</info>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -117,7 +122,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require --dev...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require symfony/var-dumper --dev 2>&1', $composerOutput, $returnCode);
+        exec('composer require symfony/var-dumper --dev --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -133,6 +138,7 @@ class Add extends BaseCommand
             $output->writeln('<info>💡 Example: dd($variable); // Dies and dumps the variable</info>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             return 1;
         }
         
@@ -144,6 +150,7 @@ class Add extends BaseCommand
         $output->writeln('<info>🗃️ WordPress Eloquent Models Installation</info>');
         $output->writeln('   Adding powerful Eloquent ORM models for WordPress...');
         $output->writeln('');
+        $this->warnIlluminateConflicts('model', $output);
         
         $helper = $this->getHelper('question');
         $question = new ConfirmationQuestion('<info>❓ Do you want to install WordPress Eloquent Models? (y/N) </info>', false);
@@ -167,7 +174,7 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require antonella-framework/wordpress-eloquent-models 2>&1', $composerOutput, $returnCode);
+        exec('composer require antonella-framework/wordpress-eloquent-models --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');
@@ -183,10 +190,53 @@ class Add extends BaseCommand
             $output->writeln('<comment>💡 Tip: Use models like User, Post, Comment, etc. with Eloquent syntax</comment>');
         } else {
             $output->writeln('<error>❌ Installation failed. Please check your composer configuration.</error>');
+            $output->writeln('<comment>' . implode("\n", array_slice($composerOutput, -12)) . '</comment>');
             $output->writeln('<info>💡 Make sure the package antonella-framework/wordpress-eloquent-models exists</info>');
             return 1;
         }
         
         return 0;
+    }
+
+    /**
+     * Blade (jenssegers/blade) y los modelos Eloquent
+     * (antonella-framework/wordpress-eloquent-models) tiran de ramas
+     * illuminate/* distintas. Si el composer.lock del proyecto muestra
+     * divergencia o coexistencia, se avisa explícitamente en lugar de
+     * dejar que el conflicto reviente en resolución de dependencias.
+     */
+    private function warnIlluminateConflicts(string $module, OutputInterface $output): void
+    {
+        $lockFile = $this->getDirBase() . "/composer.lock";
+        if (!is_file($lockFile)) {
+            return;
+        }
+        $lock = json_decode((string) file_get_contents($lockFile), true);
+        $packages = array_merge($lock["packages"] ?? [], $lock["packages-dev"] ?? []);
+        $names = array_column($packages, "name");
+        $illuminate = [];
+        foreach ($packages as $pkg) {
+            if (str_starts_with($pkg["name"], "illuminate/")) {
+                $illuminate[$pkg["name"]] = $pkg["version"];
+            }
+        }
+
+        $otherModule = $module === "blade"
+            ? "antonella-framework/wordpress-eloquent-models"
+            : "jenssegers/blade";
+        $coexists = in_array($otherModule, $names, true);
+        $branches = array_unique(array_map(
+            static fn ($v) => preg_replace("/^v?(\d+)\..*$/", "$1.x", $v),
+            $illuminate
+        ));
+
+        if ($coexists || count($branches) > 1) {
+            $output->writeln("<warning>⚠️  Posible conflicto de ramas illuminate/* en este proyecto:</warning>");
+            foreach ($illuminate as $pkg => $ver) {
+                $output->writeln(sprintf("<warning>   %s %s</warning>", $pkg, $ver));
+            }
+            $output->writeln("<warning>   jenssegers/blade y wordpress-eloquent-models pueden exigir versiones illuminate distintas.</warning>");
+            $output->writeln("<warning>   Si composer falla al resolver, fija la misma rama major en ambos módulos o usa solo uno.</warning>");
+        }
     }
 }

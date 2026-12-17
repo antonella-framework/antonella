@@ -32,7 +32,7 @@ class MakeShortcode extends BaseCommand {
 		
     }
  
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // Setup custom styles for better visual output
         $output->getFormatter()->setStyle('success', new OutputFormatterStyle('green', null, ['bold']));
@@ -61,7 +61,10 @@ class MakeShortcode extends BaseCommand {
             $output->writeln('<error>❌ Error creating shortcode: ' . $e->getMessage() . '</error>');
             return 1;
         }
-	}
+	
+
+        return self::SUCCESS;
+    }
 
 	
 	/**
@@ -73,13 +76,14 @@ class MakeShortcode extends BaseCommand {
      */
     protected function makeShortcode($data, $output, $option)
     {
-        
-        // cargamos la clase Config dinámicamente
-		$config = $this->newConfig();
-		
 		list($tag, $callable) = explode(':', $data);
         list($controller, $method) = array_pad(explode('@', $callable), 2, 'short_code');
-        
+
+        // Components end up in file paths / method names — validate them.
+        $tag = $this->cleanName($tag, '/^[\w.-]+$/');
+        $controller = $this->cleanName($controller);
+        $method = $this->cleanName($method);
+
         $namespace = $this->getNamespace();
         $class = str_replace('/', '\\', sprintf('%s\Controllers\%s', $namespace, $controller));
 
@@ -93,30 +97,26 @@ class MakeShortcode extends BaseCommand {
             $output->writeln("<info>The method $method has been added to Controller $class.php</info>");
         }
 
-        /* Encolamos el metodo al array $actions[] de config.php */
+        /* Encolamos el metodo a config/shortcodes.php (v2) o src/Config.php (v1) */
         if ($option) {
-            $target = $this->getPath('config');							// src/config.php
-            $content = explode("\n", file_get_contents($target));
+            $classRel = substr($class, strlen($namespace)); // \Controllers\Foo
+            $key = [$tag, $class, $method];
 
-                                                                        // $class = ltrim($class, $namespace); // removemos el namespace
-            $class = substr( $class, strlen($namespace));
-            
-            //$key = [$tag, sprintf("%s%s::%s",$this->getNamespace(),$class,$method)];
-            $key = [$tag, $this->getNamespace().$class, $method];
-            if ( $this->__in_array($key, $config->shortcodes) ) {
-                $output->writeln("<info>the record was not added, because it already exists in \$shortcodes[]</info>");
-                die();
+            if ($this->usesModularConfig()) {
+                $existing = \Antonella\Classes\ConfigEditor::readArray($this->getPath('config_dir').'/shortcodes.php');
+                $element = sprintf("['%s', [%s::class, '%s']]", $tag, $class, $method);
+            } else {
+                $config = $this->newConfig();
+                $existing = $config->shortcodes ?? [];
+                $element = sprintf("['%s', __NAMESPACE__ . '%s::%s']", $tag, $classRel, $method);
             }
-            
-            $this->__search_and_replace($content,
-            [
-                'public$shortcodes=[];' => sprintf("\tpublic \$shortcodes = [\n\t\t['%s', __NAMESPACE__ . '%s::%s']\n\t];", $tag, $class, $method),
-                'public$shortcodes=[' => sprintf("\tpublic \$shortcodes = [\n\t\t['%s', __NAMESPACE__ . '%s::%s']", $tag, $class, $method),	// append
-            ]);
 
-            $newContent = implode("\n", $content);
-            file_put_contents($target, $newContent);
-            $output->writeln("<info>The array shortcodes has been updated</info>");
+            if ($this->__in_array($key, $existing)) {
+                $output->writeln('<info>⚠️  Shortcode already exists — skipping duplicate</info>');
+                return;
+            }
+
+            $this->enqueueToConfig('shortcodes', $element, '$shortcodes', $output);
             $output->writeln("<info>The Config.php File has been updated</info>");
         }
 	}
