@@ -59,7 +59,7 @@ class ServeCommand extends BaseCommand {
             $output->writeln('');
             
             // Change to docker directory and run docker-compose up
-            $command = sprintf('cd "%s" && docker-compose up', $dockerDir);
+            $command = sprintf('cd "%s" && docker-compose up --build', $dockerDir);
             
             $output->writeln('<comment>🔧 Executing: ' . $command . '</comment>');
             $output->writeln('');

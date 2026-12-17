@@ -191,7 +191,7 @@ class BuildCommand extends BaseCommand
         if (is_file($zipName)) {
             unlink($zipName);
         }
-        $this->zipDir($tmp, $zipName);
+        $this->zipDir($tmp, $zipName, $name);
         $this->removeDir($tmp);
 
         $output->writeln('<info>============================</info>');
@@ -259,10 +259,16 @@ class BuildCommand extends BaseCommand
         return false;
     }
 
-    private function zipDir(string $src, string $zipPath): void
+    /**
+     * Zip the build copy. Entries are prefixed with a top-level folder named
+     * after the plugin slug — without it, WordPress installs the upload into
+     * a random `name-<hash>/` directory instead of `<slug>/` (issue #34).
+     */
+    private function zipDir(string $src, string $zipPath, string $folder): void
     {
         $zip = new \ZipArchive();
         $zip->open($zipPath, \ZipArchive::CREATE);
+        $zip->addEmptyDir($folder);
         $srcLen = strlen($src) + 1;
 
         $iterator = new \RecursiveIteratorIterator(
@@ -272,7 +278,7 @@ class BuildCommand extends BaseCommand
             if ($file->isFile()) {
                 // Forward slashes inside the zip regardless of host OS.
                 $local = str_replace('\\', '/', substr($file->getPathname(), $srcLen));
-                $zip->addFile($file->getPathname(), $local);
+                $zip->addFile($file->getPathname(), $folder . '/' . $local);
             }
         }
         $zip->close();

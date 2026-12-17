@@ -43,11 +43,12 @@ final class BuildCommandTest extends TestCase
         }
         $archive->close();
 
-        $this->assertContains('plugin.php', $names);
-        $this->assertContains('src/Init.php', $names);
-        $this->assertContains('config/app.php', $names);
-        $this->assertNotContains('tests/smoke.php', $names);
-        $this->assertNotContains('src/Commands/DevOnly.php', $names);
+        $slug = basename($this->dir);
+        $this->assertContains($slug . '/plugin.php', $names);
+        $this->assertContains($slug . '/src/Init.php', $names);
+        $this->assertContains($slug . '/config/app.php', $names);
+        $this->assertNotContains($slug . '/tests/smoke.php', $names);
+        $this->assertNotContains($slug . '/src/Commands/DevOnly.php', $names);
         $this->assertNotContains('secret.txt', $names);
         $this->assertNotContains('.antonellaignore', $names);
     }
