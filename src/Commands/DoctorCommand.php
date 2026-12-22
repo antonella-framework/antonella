@@ -3,6 +3,7 @@
 namespace Antonella\Commands;
 
 use Antonella\Audit\Finding;
+use Antonella\Audit\GuardFixer;
 use Antonella\Audit\PluginCheckRunner;
 use Antonella\Audit\StaticAuditor;
 use Antonella\Build\OrphanAnalyzer;
@@ -28,7 +29,8 @@ class DoctorCommand extends BaseCommand
              ->setHelp('php antonella doctor [--plugin-check] [--slug=name] [--strict]')
              ->addOption('plugin-check', 'p', InputOption::VALUE_NONE, 'Also run wp plugin check inside docker (wpcli service)')
              ->addOption('slug', null, InputOption::VALUE_REQUIRED, 'Plugin slug for plugin-check (default: main file basename)')
-             ->addOption('strict', 's', InputOption::VALUE_NONE, 'Exit non-zero on any ERROR (for CI / build --audit)');
+             ->addOption('strict', 's', InputOption::VALUE_NONE, 'Exit non-zero on any ERROR (for CI / build --audit)')
+             ->addOption('fix', 'f', InputOption::VALUE_NONE, 'Auto-fix missing ABSPATH guards, then re-scan');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -38,6 +40,29 @@ class DoctorCommand extends BaseCommand
 
         // Static pass
         $findings = (new StaticAuditor())->audit($dir);
+
+        // --fix: auto-remediate missing ABSPATH guards, then re-scan so the
+        // report reflects the fixed state.
+        if ($input->getOption('fix')) {
+            $targets = [];
+            foreach ($findings as $f) {
+                if ($f->code === 'ABSPATH_GUARD' && $f->severity === Finding::ERROR) {
+                    $targets[] = $dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $f->file);
+                }
+            }
+            $fixed = (new GuardFixer())->fixAll(array_unique($targets));
+            if ($fixed !== []) {
+                $output->writeln(sprintf('<info>🔧 ABSPATH guard inserted in %d file(s):</info>', count($fixed)));
+                foreach ($fixed as $path) {
+                    $output->writeln('   ✅ ' . str_replace($dir . DIRECTORY_SEPARATOR, '', $path));
+                }
+                $findings = (new StaticAuditor())->audit($dir);
+            } elseif ($targets !== []) {
+                $output->writeln('<comment>⚠️  Could not auto-fix some guards — review manually (mixed HTML/PHP?).</comment>');
+            } else {
+                $output->writeln('<info>✅ No missing ABSPATH guards to fix.</info>');
+            }
+        }
 
         // Orphan pass — dev-namespace references in production code
         // (Issue #5: doctor's static mode must detect them, not just build).

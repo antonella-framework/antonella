@@ -3,12 +3,16 @@
 namespace Antonella\Commands;
 
 use Antonella\Application;
+use Antonella\Audit\Finding;
+use Antonella\Audit\GuardFixer;
+use Antonella\Audit\StaticAuditor;
 use Antonella\Build\IgnoreParser;
 use Antonella\Build\OrphanAnalyzer;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Question\ConfirmationQuestion;
 
 /**
  * build (alias v1: makeup)
@@ -96,6 +100,13 @@ class BuildCommand extends BaseCommand
         $name = basename($this->dir);
 
         $output->writeln('<info>📦 Antonella build — packing plugin</info>');
+
+        // --- 0. mandatory ABSPATH guard gate ---
+        // Any executable PHP file missing the guard can be invoked directly
+        // over the web, bypassing WordPress entirely. Never ship that.
+        if (!$this->abspathGate($input, $output)) {
+            return self::FAILURE;
+        }
 
         // --- 0. optional audit ---
         if ($input->getOption('audit')) {
@@ -199,6 +210,67 @@ class BuildCommand extends BaseCommand
         $output->writeln('<info>============================</info>');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Mandatory pre-build gate: no executable PHP file may ship without an
+     * ABSPATH guard. Interactive runs offer to auto-fix; non-interactive
+     * runs (CI) fail with the full report and remediation instructions.
+     */
+    private function abspathGate(InputInterface $input, OutputInterface $output): bool
+    {
+        $violations = $this->abspathViolations();
+        if ($violations === []) {
+            return true;
+        }
+
+        $output->writeln(sprintf(
+            '<error>🚨 %d PHP file(s) missing the ABSPATH guard — executable directly from the web:</error>',
+            count($violations)
+        ));
+        foreach ($violations as $file) {
+            $output->writeln("   <comment>• $file</comment>");
+        }
+        $output->writeln('<comment>   Why: without `defined(\'ABSPATH\') or exit;` anyone can invoke these files');
+        $output->writeln('   by URL with no WordPress loaded — no login, no nonces, no capability checks.</comment>');
+
+        if ($input->isInteractive()) {
+            $question = new ConfirmationQuestion(
+                '<question>Insert the guard automatically in all of them? [Y/n] </question>',
+                true
+            );
+            if ($this->getHelper('question')->ask($input, $output, $question)) {
+                $targets = array_map(fn ($f) => $this->dir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $f), $violations);
+                $fixed = (new GuardFixer())->fixAll($targets);
+                $output->writeln(sprintf('<info>🔧 Guard inserted in %d file(s).</info>', count($fixed)));
+                $remaining = $this->abspathViolations();
+                if ($remaining === []) {
+                    $output->writeln('<info>✅ ABSPATH gate passes — continuing build.</info>');
+                    return true;
+                }
+                $output->writeln('<error>❌ Still unguarded: ' . implode(', ', $remaining) . ' — fix manually.</error>');
+                return false;
+            }
+            $output->writeln('<error>❌ Build aborted — run `php antonella doctor --fix` or add the guards manually.</error>');
+            return false;
+        }
+
+        $output->writeln('<error>❌ Build aborted (non-interactive). Fix with `php antonella doctor --fix` and rebuild.</error>');
+        return false;
+    }
+
+    /**
+     * @return string[] project-relative paths of executable files missing the guard
+     */
+    private function abspathViolations(): array
+    {
+        $files = [];
+        foreach ((new StaticAuditor())->audit($this->dir) as $f) {
+            if ($f->code === 'ABSPATH_GUARD' && $f->severity === Finding::ERROR) {
+                $files[] = $f->file;
+            }
+        }
+        return array_values(array_unique($files));
     }
 
     private function buildIgnore(): IgnoreParser

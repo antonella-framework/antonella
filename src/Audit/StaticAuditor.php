@@ -21,6 +21,21 @@ final class StaticAuditor
 {
     private const SKIP_DIRS = ['vendor', 'node_modules', 'dev', 'tests', 'docker', '.git', '.idea', '.vscode'];
 
+    /**
+     * Files intentionally unguarded — the ABSPATH rule must not flag them.
+     * They are loaded by the console/composer outside WordPress, so a guard
+     * would kill legitimate uses; they only define functions/data, never
+     * execute logic at load time.
+     */
+    private const ABSPATH_EXEMPT = [
+        '#^src/Commands/#',            // console commands — loaded by the CLI without WP
+        '#^src/helpers\.php$#',        // composer files-autoload
+        '#^helpers\.php$#',            // v1 layout
+        '#^src/Helpers/blade\.php$#',  // conditional view() definition
+        '#^src/Config\.php$#',         // v1 legacy — the console instantiates it to read config
+        '#^config/.*\.php$#',          // v2 modular config — data-only arrays
+    ];
+
     private const SANITIZERS = [
         'sanitize_text_field', 'sanitize_textarea_field', 'sanitize_title', 'sanitize_key',
         'sanitize_email', 'sanitize_file_name', 'sanitize_user', 'sanitize_html_class',
@@ -87,6 +102,17 @@ final class StaticAuditor
         }
     }
 
+    private function isAbspathExempt(string $rel): bool
+    {
+        $rel = str_replace('\\', '/', $rel);
+        foreach (self::ABSPATH_EXEMPT as $pattern) {
+            if (preg_match($pattern, $rel)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * @return Finding[]
      */
@@ -98,7 +124,7 @@ final class StaticAuditor
         // 1. ABSPATH guard — files with executable code should bail if loaded
         // directly. Data files (`return […]` configs) are WARNING; the WP
         // "silence is golden" index.php placeholder IS the guard (skip).
-        if (!str_contains($code, 'ABSPATH') && !str_contains($code, 'WPINC')) {
+        if (!$this->isAbspathExempt($rel) && !str_contains($code, 'ABSPATH') && !str_contains($code, 'WPINC')) {
             $body = preg_replace('/\/\*[\s\S]*?\*\/|\/\/[^\n]*/', '', $code);
             $body = trim((string) preg_replace('/<\?php|\?>/', '', (string) $body));
             if ($body === '' || $body === 'exit;' || str_starts_with($body, 'exit')) {
