@@ -97,4 +97,17 @@ final class GuardFixerTest extends TestCase
         $errors = array_filter($findings, fn (Finding $f) => $f->code === 'ABSPATH_GUARD' && $f->severity === Finding::ERROR);
         $this->assertNotEmpty($errors);
     }
+
+    public function test_inert_files_without_php_tag_produce_no_findings(): void
+    {
+        $blade = "@if(1==2)
+<div>es verdad</div>
+@endif
+";
+        $auditor = new \Antonella\Audit\StaticAuditor();
+        $ref = new \ReflectionMethod($auditor, 'auditFile');
+        $ref->setAccessible(true);
+        $findings = $ref->invoke($auditor, $blade, 'resources/views/index.blade.php');
+        $this->assertSame([], $findings, 'blade templates without <?php tags must not be flagged');
+    }
 }

@@ -119,6 +119,14 @@ final class StaticAuditor
     private function auditFile(string $code, string $rel): array
     {
         $findings = [];
+
+        // Files without an opening PHP tag (Blade templates, pure markup)
+        // cannot execute anything when hit directly — they are inert text,
+        // so none of the executable-code checks apply.
+        if (!str_contains($code, '<?php')) {
+            return $findings;
+        }
+
         $lines = explode("\n", $code);
 
         // 1. ABSPATH guard — files with executable code should bail if loaded

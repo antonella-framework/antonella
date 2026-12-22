@@ -31,5 +31,10 @@ if ($autoload === null) {
 
 require $autoload;
 
-$app = new Antonella\Application(dirname($autoload, 2));
+// Composer's bin proxy exposes $_composer_autoload_path as
+// "<project>/vendor/bin/../autoload.php"; the ".." segment breaks
+// dirname() arithmetic, so normalize before deriving the project root.
+$normalized = realpath($autoload) ?: $autoload;
+
+$app = new Antonella\Application(dirname($normalized, 2));
 exit($app->run());
