@@ -247,7 +247,7 @@ JS;
         if ($option['callable']) {
             file_put_contents(
                 $blockDir . '/render.php',
-                "<?php\n/** Dynamic render for {$block}. @var array \$attributes */\n?>\n<div <?php echo get_block_wrapper_attributes(); ?>>\n    <!-- TODO -->\n</div>\n"
+                "<?php\n\ndefined('ABSPATH') or exit;\n\n/** Dynamic render for {$block}. @var array \$attributes */\n?>\n<div <?php echo get_block_wrapper_attributes(); ?>>\n    <!-- TODO -->\n</div>\n"
             );
             $output->writeln("<info>🧩 Dynamic block render.php created (renders server-side)</info>");
         }

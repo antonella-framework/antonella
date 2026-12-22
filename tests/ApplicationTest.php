@@ -13,7 +13,7 @@ final class ApplicationTest extends TestCase
 
         foreach (['make:controller', 'make:cpt', 'make:widget', 'make:shortcode',
                   'make:block', 'make:command', 'add:action', 'add:filter',
-                  'add', 'remove', 'makeup', 'namespace', 'refresh', 'serve',
+                  'add', 'remove', 'makeup', 'namespace', 'serve',
                   'batch', 'setname', 'test'] as $name) {
             $this->assertTrue($app->has($name), "command '$name' not registered");
         }
@@ -23,7 +23,6 @@ final class ApplicationTest extends TestCase
     {
         $app = new Application(sys_get_temp_dir());
 
-        $this->assertSame('refresh', $app->find('updateproject')->getName());
         $this->assertSame('make:controller', $app->find('make')->getName());
         $this->assertSame('make:cpt', $app->find('cpt')->getName());
         $this->assertSame('make:widget', $app->find('widget')->getName());

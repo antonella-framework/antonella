@@ -36,7 +36,6 @@ class Application extends BaseApplication
         'block'         => 'make:block',
         'react'         => 'make:block',
         'makeup'        => 'build',
-        'updateproject' => 'refresh',
         'audit'         => 'doctor',
     ];
 

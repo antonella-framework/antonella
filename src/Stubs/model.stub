@@ -2,6 +2,9 @@
 
 namespace %NAMESPACE%\Models;
 
+defined('ABSPATH') or exit;
+
+
 /**
  * %CLASSNAME% — lightweight $wpdb model (0 dependencies).
  * Declare the table in config/database.php so Install creates it.

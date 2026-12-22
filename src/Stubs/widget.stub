@@ -1,5 +1,8 @@
 <?php
 namespace %NAMESPACE%;
+
+defined('ABSPATH') or exit;
+
       
 class %CLASSNAME% extends \WP_Widget
 {

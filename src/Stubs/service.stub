@@ -2,6 +2,9 @@
 
 namespace %NAMESPACE%\Services;
 
+defined('ABSPATH') or exit;
+
+
 /**
  * %CLASSNAME% — business logic service.
  * @see src/Services/Service.php
