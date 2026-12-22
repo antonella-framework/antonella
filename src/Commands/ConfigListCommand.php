@@ -56,7 +56,7 @@ class ConfigListCommand extends BaseCommand
             $output->writeln("<info>═══ {$label} <comment>(config/{$file})</comment> ═══</info>");
             $rows = $this->formatRows($data, $mode, $key);
             if ($rows === []) {
-                $output->writeln('   <comment>(vacío)</comment>');
+                $output->writeln('   <comment>(empty)</comment>');
             } else {
                 foreach ($rows as $row) {
                     $output->writeln('   ' . $row);

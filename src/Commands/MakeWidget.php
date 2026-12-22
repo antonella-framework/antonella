@@ -91,7 +91,7 @@ class MakeWidget extends BaseCommand {
         if (file_exists($target)) {
             // El archivo ya existe — no es un error: el usuario puede querer
             // solo registrarlo en config con -e. Saltamos la generación.
-            $output->writeln('<comment>⚠️  El archivo ya existe — se omite la generación y se continúa con el registro</comment>');
+            $output->writeln('<comment>⚠️  File already exists — skipping generation, continuing with registration</comment>');
         } else {
             // Crea una clase a partir de una fichero plantilla (dev/stubs/controller.stub)
             $StubGenerator = 'Antonella\Classes\StubGenerator';

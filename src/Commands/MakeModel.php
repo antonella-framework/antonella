@@ -32,17 +32,17 @@ class MakeModel extends BaseCommand
         if ($eloquent && !$this->eloquentInstalled()) {
             $helper = $this->getHelper('question');
             $install = $helper->ask($input, $output, new ConfirmationQuestion(
-                '<info>❓ El módulo ORM no está instalado. ¿Ejecutar "composer require antonella-framework/wordpress-eloquent-models --no-interaction" ahora? (y/N) </info>',
+                '<info>❓ The ORM module is not installed. Run "composer require antonella-framework/wordpress-eloquent-models --no-interaction" now? (y/N) </info>',
                 false
             ));
             if (!$install) {
-                $output->writeln('<comment>Cancelado. Instala el módulo con "php antonella add model" y reintenta.</comment>');
+                $output->writeln('<comment>Cancelled. Install the module with "php antonella add model" and retry.</comment>');
                 return self::FAILURE;
             }
             chdir($this->getDirBase());
             passthru('composer require antonella-framework/wordpress-eloquent-models --no-interaction', $code);
             if ($code !== 0) {
-                $output->writeln('<error>❌ La instalación del módulo ORM falló</error>');
+                $output->writeln('<error>❌ ORM module installation failed</error>');
                 return self::FAILURE;
             }
         }

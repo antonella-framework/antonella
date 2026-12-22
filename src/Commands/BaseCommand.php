@@ -314,7 +314,7 @@ class BaseCommand extends Command
             $ok = \Antonella\Classes\ConfigEditor::appendToReturnArray($file, $elementCode);
             if ($output) {
                 $output->writeln($ok
-                    ? "<success>✅ Entrada añadida a config/{$key}.php</success>"
+                    ? "<success>✅ Entry added to config/{$key}.php</success>"
                     : "<error>❌ No se pudo escribir en config/{$key}.php</error>");
             }
             return $ok;
@@ -325,7 +325,7 @@ class BaseCommand extends Command
             && \Antonella\Classes\ConfigEditor::appendToPropertyArray($file, $legacyProperty, $elementCode);
         if ($output) {
             $output->writeln($ok
-                ? "<success>✅ Entrada añadida a src/Config.php ({$legacyProperty})</success>"
+                ? "<success>✅ Entry added to src/Config.php ({$legacyProperty})</success>"
                 : "<error>❌ No se pudo escribir en src/Config.php</error>");
         }
         return $ok;

@@ -19,6 +19,9 @@ Todos los cambios relevantes de la consola. Formato basado en [Keep a Changelog]
 - Falso positivo con `index.blade.php` en el gate de build.
 - Verificación end-to-end en Docker + WordPress real: dos plugins coexistiendo, CPTs, taxonomías, shortcodes renderizando contenido real, widgets registrados, desinstalación con retención de datos y `debug.log` a cero errores.
 
+### Cambiado
+- **Idioma de la consola unificado a inglés**: los mensajes de cara al usuario estaban mezclados en español e inglés. Toda la salida de la consola es ahora inglés consistente, pensando en la comunidad internacional.
+
 ### Corregido (segunda ronda — tests en WordPress real)
 
 - **Colisión de helpers entre plugins**: el `name` de composer.json se heredaba del template en todos los proyectos, así que Composer generaba el mismo identificador de files-autoload para `src/helpers.php` en dos plugins distintos — el segundo en cargarse era omitido silenciosamente y sus funciones helper nunca existían. `namespace` ahora reescribe también el `name` del paquete (además del `autoloader-suffix`).

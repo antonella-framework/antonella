@@ -241,7 +241,7 @@ class Add extends BaseCommand
                 $output->writeln(sprintf("<warning>   %s %s</warning>", $pkg, $ver));
             }
             $output->writeln("<warning>   jenssegers/blade y wordpress-eloquent-models pueden exigir versiones illuminate distintas.</warning>");
-            $output->writeln("<warning>   Si composer falla al resolver, fija la misma rama major en ambos módulos o usa solo uno.</warning>");
+            $output->writeln("<warning>   If composer fails to resolve, pin the same major branch on both modules or use only one.</warning>");
         }
     }
 }
