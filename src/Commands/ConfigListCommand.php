@@ -22,7 +22,7 @@ class ConfigListCommand extends BaseCommand
         'post'       => ['post.php', 'POST mappings', 'keyval'],
         'get'        => ['get.php', 'GET mappings', 'keyval'],
         'cpt'        => ['cpt.php', 'Custom Post Types', 'cpt'],
-        'taxonomies' => ['taxonomies.php', 'Taxonomies', 'assoc'],
+        'taxonomies' => ['taxonomies.php', 'Taxonomies', 'taxonomy'],
         'api'        => ['api.php', 'REST API', 'api'],
         'menu'       => ['menu.php', 'Admin menu', 'menu'],
         'blocks'     => ['blocks.php', 'Blocks', 'block'],
@@ -56,7 +56,7 @@ class ConfigListCommand extends BaseCommand
             $output->writeln("<info>═══ {$label} <comment>(config/{$file})</comment> ═══</info>");
             $rows = $this->formatRows($data, $mode, $key);
             if ($rows === []) {
-                $output->writeln('   <comment>(vacío)</comment>');
+                $output->writeln('   <comment>(empty)</comment>');
             } else {
                 foreach ($rows as $row) {
                     $output->writeln('   ' . $row);
@@ -101,6 +101,18 @@ class ConfigListCommand extends BaseCommand
                     }
                 }
                 break;
+            case 'taxonomy':
+                foreach ($data as $item) {
+                    if (is_array($item)) {
+                        $rows[] = sprintf(
+                            '%s (%s) → %s',
+                            $item['singular'] ?? '?',
+                            $item['slug'] ?? '?',
+                            $item['post_type'] ?? '?'
+                        );
+                    }
+                }
+                break;
             case 'api':
                 foreach ($data['routes'] ?? [] as $r) {
                     $route = $r['route'] ?? $r[0] ?? '?';
@@ -132,7 +144,16 @@ class ConfigListCommand extends BaseCommand
             case 'assoc':
             default:
                 foreach ($data as $k => $v) {
-                    $rows[] = sprintf('%s => %s', is_int($k) ? "#$k" : $k, is_scalar($v) ? var_export($v, true) : get_debug_type($v) . '(' . count((array) $v) . ')');
+                    if (is_scalar($v)) {
+                        $rendered = var_export($v, true);
+                    } elseif (is_array($v)) {
+                        // Compact one-line JSON beats a bare "array(4)" — the
+                        // shape is usually what you want to eyeball.
+                        $rendered = (string) json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    } else {
+                        $rendered = get_debug_type($v);
+                    }
+                    $rows[] = sprintf('%s => %s', is_int($k) ? "#$k" : $k, $rendered);
                 }
         }
         return $rows;

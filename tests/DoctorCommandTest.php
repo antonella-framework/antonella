@@ -106,6 +106,30 @@ final class DoctorCommandTest extends TestCase
         $this->assertSame('trademark', $findings[0]->code);
     }
 
+    public function testPluginCheckParsesFileBlocksFormat(): void
+    {
+        // plugin-check 2.x real output: one "FILE: <path>" + JSON-array block
+        // per file, not a single JSON document.
+        $raw = <<<OUT
+        FILE: src/Foo.php
+        [{"line":10,"column":5,"type":"ERROR","code":"trademark","message":"Bad name","docs":""},{"line":22,"column":1,"type":"WARNING","code":"escaping","message":"Escape this","docs":""}]
+
+        FILE: src/Bar.php
+        [{"line":3,"column":0,"type":"ERROR","code":"hidden_files","message":"Hidden files","docs":""}]
+        OUT;
+
+        $m = new \ReflectionMethod(PluginCheckRunner::class, 'parseFileBlocks');
+        $findings = $m->invoke(new PluginCheckRunner(), $raw);
+
+        $this->assertCount(3, $findings);
+        $this->assertSame('src/Foo.php', $findings[0]->file);
+        $this->assertSame(10, $findings[0]->line);
+        $this->assertSame(Finding::ERROR, $findings[0]->severity);
+        $this->assertSame('trademark', $findings[0]->code);
+        $this->assertSame(Finding::WARNING, $findings[1]->severity);
+        $this->assertSame('src/Bar.php', $findings[2]->file);
+    }
+
     public function testPluginCheckMissingComposeReturnsError(): void
     {
         $res = (new PluginCheckRunner())->run($this->dir, 'slug');

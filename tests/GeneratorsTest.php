@@ -21,7 +21,7 @@ final class GeneratorsTest extends TestCase
             $this->dir . '/composer.json',
             json_encode(['autoload' => ['psr-4' => ['Acme\\' => 'src/']]])
         );
-        foreach (['actions', 'filters', 'shortcodes', 'cpt', 'blocks'] as $f) {
+        foreach (['actions', 'filters', 'shortcodes', 'cpt', 'blocks', 'taxonomies', 'options'] as $f) {
             file_put_contents($this->dir . "/config/{$f}.php", "<?php\n\nreturn [\n];\n");
         }
         $this->app = new Application($this->dir);
@@ -105,6 +105,50 @@ final class GeneratorsTest extends TestCase
         $tester = new CommandTester($this->app->find('make:test'));
         $tester->execute(['name' => 'Book']);
         $this->assertFileExists($this->dir . '/tests/BookTest.php');
+    }
+
+    public function testMakeTaxonomyWritesModularConfig(): void
+    {
+        $tester = new CommandTester($this->app->find('make:taxonomy'));
+        $tester->execute(['name' => 'Genre', '--post-type' => 'book']);
+
+        $data = include $this->dir . '/config/taxonomies.php';
+        $this->assertCount(1, $data);
+        $this->assertSame('Genre', $data[0]['singular']);
+        $this->assertSame('genre', $data[0]['slug']);
+        $this->assertSame('book', $data[0]['post_type']);
+        $this->assertSame('Genres', $data[0]['plural']);
+    }
+
+    public function testMakeTaxonomyDedupesExisting(): void
+    {
+        $tester = new CommandTester($this->app->find('make:taxonomy'));
+        $tester->execute(['name' => 'Genre', '--post-type' => 'book']);
+        $tester->execute(['name' => 'genre', '--post-type' => 'post']);
+
+        $data = include $this->dir . '/config/taxonomies.php';
+        $this->assertCount(1, $data);
+    }
+
+    public function testMakeOptionWritesModularConfig(): void
+    {
+        $tester = new CommandTester($this->app->find('make:option'));
+        $tester->execute(['key' => 'default_status', 'value' => 'publish']);
+
+        $data = include $this->dir . '/config/options.php';
+        $this->assertArrayHasKey('default_status', $data);
+        $this->assertSame('publish', $data['default_status']);
+    }
+
+    public function testMakeOptionEscapesQuotesAndDedupes(): void
+    {
+        $tester = new CommandTester($this->app->find('make:option'));
+        $tester->execute(['key' => 'greeting', 'value' => "it's a test"]);
+        $tester->execute(['key' => 'greeting', 'value' => 'other']);
+
+        $data = include $this->dir . '/config/options.php';
+        $this->assertSame("it's a test", $data['greeting']);
+        $this->assertCount(1, $data);
     }
 
     public function testMakeBlockWritesBlockJsonAndEnqueues(): void

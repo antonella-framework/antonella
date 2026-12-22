@@ -89,6 +89,32 @@ class NamespaceCommand extends BaseCommand {
                 
                 $composer = file_get_contents($composerFile);
                 $composer = str_replace($namespace_c, $newname_c, $composer);
+
+                // Composer's autoloader class suffix is deterministic (a hash of
+                // composer.json): every plugin generated from the template would
+                // share the same ComposerAutoloaderInit class and fatally collide
+                // when two of them are installed in the same WordPress. Tie the
+                // suffix to the plugin namespace — uniqueness is already the
+                // coexistence contract.
+                $decoded = json_decode($composer, true);
+                if (is_array($decoded)) {
+                    $suffix = preg_replace('/[^A-Za-z0-9_]/', '', str_replace(chr(92), '', $newname));
+                    $decoded['config'] = array_merge(
+                        is_array($decoded['config'] ?? null) ? $decoded['config'] : [],
+                        ['autoloader-suffix' => $suffix]
+                    );
+                    // The package name must also be unique per plugin: Composer
+                    // derives the files-autoload identifiers from package+path,
+                    // so two plugins keeping the template name share the same
+                    // hash for src/helpers.php and the second one loaded is
+                    // silently skipped — its helper functions never exist.
+                    $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower(str_replace(chr(92), '-', $newname)));
+                    $slug = trim((string) preg_replace('/^antonella-/', '', trim($slug, '-')), '-');
+                    $decoded['name'] = 'antonella/' . ($slug !== '' ? $slug : 'plugin');
+                    $composer = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "
+";
+                }
+
                 file_put_contents($composerFile, $composer);
                 $progressBar->advance();
                 

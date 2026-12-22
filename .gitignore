@@ -3,3 +3,4 @@
 composer.lock
 .phpunit.cache/
 tests/fixtures-tmp/
+.playwright-cli/

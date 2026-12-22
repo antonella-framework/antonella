@@ -314,7 +314,7 @@ class BaseCommand extends Command
             $ok = \Antonella\Classes\ConfigEditor::appendToReturnArray($file, $elementCode);
             if ($output) {
                 $output->writeln($ok
-                    ? "<success>✅ Entrada añadida a config/{$key}.php</success>"
+                    ? "<success>✅ Entry added to config/{$key}.php</success>"
                     : "<error>❌ No se pudo escribir en config/{$key}.php</error>");
             }
             return $ok;
@@ -325,9 +325,43 @@ class BaseCommand extends Command
             && \Antonella\Classes\ConfigEditor::appendToPropertyArray($file, $legacyProperty, $elementCode);
         if ($output) {
             $output->writeln($ok
-                ? "<success>✅ Entrada añadida a src/Config.php ({$legacyProperty})</success>"
+                ? "<success>✅ Entry added to src/Config.php ({$legacyProperty})</success>"
                 : "<error>❌ No se pudo escribir en src/Config.php</error>");
         }
         return $ok;
     }
+
+    /**
+     * Comprueba si un método existe en un controller del proyecto SIN cargarlo.
+     * La reflexión/autoload de artefactos es imposible en la consola: llevan el
+     * guard ABSPATH de acceso directo, que mataría este proceso al incluirlos.
+     * Se parsea el archivo estáticamente con el tokenizer.
+     */
+    protected function methodExistsInArtifact(string $class, string $method): bool
+    {
+        $parts = explode(chr(92), $class);
+        $name = end($parts);
+        $file = $this->getDirBase() . '/src/Controllers/' . $name . '.php';
+        if (!is_file($file)) {
+            return false;
+        }
+        $tokens = token_get_all((string) file_get_contents($file));
+        $count = count($tokens);
+        for ($i = 0; $i < $count; $i++) {
+            if (!is_array($tokens[$i]) || $tokens[$i][0] !== T_FUNCTION) {
+                continue;
+            }
+            for ($j = $i + 1; $j < $count; $j++) {
+                if (is_array($tokens[$j]) && in_array($tokens[$j][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                    continue;
+                }
+                if (is_array($tokens[$j]) && $tokens[$j][0] === T_STRING && $tokens[$j][1] === $method) {
+                    return true;
+                }
+                break;
+            }
+        }
+        return false;
+    }
+
 }

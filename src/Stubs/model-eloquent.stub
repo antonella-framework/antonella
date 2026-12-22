@@ -2,6 +2,9 @@
 
 namespace %NAMESPACE%\Models;
 
+defined('ABSPATH') or exit;
+
+
 use AntonellaFramework\WP\Eloquent\Model;
 
 /**

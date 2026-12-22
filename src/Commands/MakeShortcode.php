@@ -76,7 +76,13 @@ class MakeShortcode extends BaseCommand {
      */
     protected function makeShortcode($data, $output, $option)
     {
-		list($tag, $callable) = explode(':', $data);
+		$parts = explode(':', $data);
+        if (count($parts) < 2 || trim($parts[0]) === '' || trim($parts[1]) === '') {
+            $output->writeln('<error>❌ Invalid format. Expected: name:Controller@method</error>');
+            $output->writeln('<info>💡 Example: php antonella make:shortcode guitar_list:GuitarController@render</info>');
+            return;
+        }
+		list($tag, $callable) = $parts;
         list($controller, $method) = array_pad(explode('@', $callable), 2, 'short_code');
 
         // Components end up in file paths / method names — validate them.
@@ -89,7 +95,7 @@ class MakeShortcode extends BaseCommand {
 
 
         /* Si no existe el method o el controller lo añade y/o crea */
-        if (!method_exists($class, $method)) {
+        if (!$this->methodExistsInArtifact($class, $method)) {
             $this->__append_method_to_class([
                 'class' => $class,
                 'method' => $method,
@@ -117,7 +123,6 @@ class MakeShortcode extends BaseCommand {
             }
 
             $this->enqueueToConfig('shortcodes', $element, '$shortcodes', $output);
-            $output->writeln("<info>The Config.php File has been updated</info>");
         }
 	}
 }

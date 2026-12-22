@@ -21,7 +21,7 @@ class TestCommand extends BaseCommand
 
         $phpunitBin = $dir . '/vendor/phpunit/phpunit/phpunit';
         if (!is_file($phpunitBin)) {
-            $output->writeln('<error>phpunit no está instalado en el proyecto. Ejecuta: composer require --dev phpunit/phpunit</error>');
+            $output->writeln('<error>phpunit is not installed in the project. Run: composer require --dev phpunit/phpunit</error>');
             return self::FAILURE;
         }
 

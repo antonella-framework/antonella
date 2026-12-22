@@ -88,17 +88,23 @@ class MakeWidget extends BaseCommand {
             mkdir(dirname($target), 0755, true);
         }
 		
-        // Crea una clase a partir de una fichero plantilla (dev/stubs/controller.stub)
-        $StubGenerator = 'Antonella\Classes\StubGenerator';
-        $stub = new $StubGenerator(
-            $this->getPath('stubs', 'widget'),
-            $target
-        );
+        if (file_exists($target)) {
+            // El archivo ya existe — no es un error: el usuario puede querer
+            // solo registrarlo en config con -e. Saltamos la generación.
+            $output->writeln('<comment>⚠️  File already exists — skipping generation, continuing with registration</comment>');
+        } else {
+            // Crea una clase a partir de una fichero plantilla (dev/stubs/controller.stub)
+            $StubGenerator = 'Antonella\Classes\StubGenerator';
+            $stub = new $StubGenerator(
+                $this->getPath('stubs', 'widget'),
+                $target
+            );
 
-        $stub->render([
-            '%NAMESPACE%' => $namespace.'\\Widgets',
-            '%CLASSNAME%' => $data,
-        ]);
+            $stub->render([
+                '%NAMESPACE%' => $namespace.'\\Widgets',
+                '%CLASSNAME%' => $data,
+            ]);
+        }
 
         /* Comprobamos si hemos pasado el parametro --enque */
         if ($option) {

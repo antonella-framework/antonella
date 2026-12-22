@@ -70,6 +70,20 @@ the built-in ones. Extra directories can be registered via
 | `make:test <Name>` | PHPUnit test in `tests/` |
 | `make:command <Name>` | Custom console command in `src/Commands/` |
 
+### Registering artifacts in config (`-e` / `--enque`)
+
+Generators create the artifact file; registration in `config/*.php` is opt-in via `-e`
+(except `make:cpt`, `make:taxonomy` and `make:option`, which register by default).
+Re-running a generator with `-e` when the file already exists skips generation and
+performs only the registration — that is the intended way to register artifacts
+created earlier.
+
+Generated artifact files (controllers, widgets, …) carry the
+`defined('ABSPATH') or exit;` direct-access guard. The console **never includes or
+autoloads them** — method existence is checked with static token parsing — so the
+guard cannot kill CLI commands, and artifacts stay compliant with the WordPress.org
+plugin checker.
+
 ### Config
 
 | Command | Description |
@@ -99,6 +113,8 @@ WordPress installs it into `wp-content/plugins/<slug>/` (no random directory nam
 | Command | Description |
 |---------|-------------|
 | `namespace <NS>` | Rename the plugin namespace across `src/`, `config/`, `tests/` and the main file (token-safe rewrite) |
+
+`namespace` also writes a unique `config.autoloader-suffix` (derived from the namespace) into `composer.json`. This is required for **multi-plugin coexistence**: Composer derives the autoloader class name from the package otherwise, so two Antonella plugins on the same WordPress site would declare the same `ComposerAutoloaderInit…` class and fatal. Always set the namespace before building.
 | `setname <name>` | Set the plugin display name |
 | `serve` | Start the Docker dev server (`docker-compose up --build`) |
 | `refresh` | Reinstall composer deps and rebuild autoload |
