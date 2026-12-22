@@ -29,6 +29,13 @@ if ($autoload === null) {
     exit(1);
 }
 
+// El proyecto puede incluir en su autoload archivos protegidos con
+// `defined('ABSPATH') or defined('ANTONELLA_CLI') or exit;` — esta constante
+// los deja cargar en contexto CLI manteniendo el acceso web directo bloqueado.
+if (!defined('ANTONELLA_CLI')) {
+    define('ANTONELLA_CLI', true);
+}
+
 require $autoload;
 
 // Composer's bin proxy exposes $_composer_autoload_path as

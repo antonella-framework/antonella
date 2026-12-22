@@ -89,6 +89,24 @@ class NamespaceCommand extends BaseCommand {
                 
                 $composer = file_get_contents($composerFile);
                 $composer = str_replace($namespace_c, $newname_c, $composer);
+
+                // Composer's autoloader class suffix is deterministic (a hash of
+                // composer.json): every plugin generated from the template would
+                // share the same ComposerAutoloaderInit class and fatally collide
+                // when two of them are installed in the same WordPress. Tie the
+                // suffix to the plugin namespace — uniqueness is already the
+                // coexistence contract.
+                $decoded = json_decode($composer, true);
+                if (is_array($decoded)) {
+                    $suffix = preg_replace('/[^A-Za-z0-9_]/', '', str_replace(chr(92), '', $newname));
+                    $decoded['config'] = array_merge(
+                        is_array($decoded['config'] ?? null) ? $decoded['config'] : [],
+                        ['autoloader-suffix' => $suffix]
+                    );
+                    $composer = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "
+";
+                }
+
                 file_put_contents($composerFile, $composer);
                 $progressBar->advance();
                 
