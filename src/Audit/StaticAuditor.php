@@ -102,6 +102,15 @@ final class StaticAuditor
         }
     }
 
+    /**
+     * True only for an actual `defined('ABSPATH')`/`defined('WPINC')` guard
+     * construct — merely *using* the constant in a path does not protect.
+     */
+    private function hasGuard(string $code): bool
+    {
+        return (bool) preg_match("/defined\s*\(\s*['\"](ABSPATH|WPINC)['\"]\s*\)/", $code);
+    }
+
     private function isAbspathExempt(string $rel): bool
     {
         $rel = str_replace('\\', '/', $rel);
@@ -132,7 +141,7 @@ final class StaticAuditor
         // 1. ABSPATH guard — files with executable code should bail if loaded
         // directly. Data files (`return […]` configs) are WARNING; the WP
         // "silence is golden" index.php placeholder IS the guard (skip).
-        if (!$this->isAbspathExempt($rel) && !str_contains($code, 'ABSPATH') && !str_contains($code, 'WPINC')) {
+        if (!$this->isAbspathExempt($rel) && !$this->hasGuard($code)) {
             $body = preg_replace('/\/\*[\s\S]*?\*\/|\/\/[^\n]*/', '', $code);
             $body = trim((string) preg_replace('/<\?php|\?>/', '', (string) $body));
             if ($body === '' || $body === 'exit;' || str_starts_with($body, 'exit')) {
