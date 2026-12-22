@@ -97,7 +97,7 @@ class AddFilter extends BaseCommand {
 			$class = str_replace('/', '\\', sprintf('%s\Controllers\%s', $namespace, $controller));
 
 			/* Si no existe el method o el controller lo añade y/o crea */
-			if (!method_exists($class, $method)) {
+			if (!$this->methodExistsInArtifact($class, $method)) {
 				$output->writeln('<comment>🔨 Creating missing method...</comment>');
 				$this->__append_method_to_class([
 					'class' => $class,

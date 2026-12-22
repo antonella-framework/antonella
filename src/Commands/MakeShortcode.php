@@ -95,7 +95,7 @@ class MakeShortcode extends BaseCommand {
 
 
         /* Si no existe el method o el controller lo añade y/o crea */
-        if (!method_exists($class, $method)) {
+        if (!$this->methodExistsInArtifact($class, $method)) {
             $this->__append_method_to_class([
                 'class' => $class,
                 'method' => $method,
