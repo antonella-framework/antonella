@@ -106,7 +106,6 @@ final class GuardFixerTest extends TestCase
 ";
         $auditor = new \Antonella\Audit\StaticAuditor();
         $ref = new \ReflectionMethod($auditor, 'auditFile');
-        $ref->setAccessible(true);
         $findings = $ref->invoke($auditor, $blade, 'resources/views/index.blade.php');
         $this->assertSame([], $findings, 'blade templates without <?php tags must not be flagged');
     }

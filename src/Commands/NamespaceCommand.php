@@ -103,6 +103,13 @@ class NamespaceCommand extends BaseCommand {
                         is_array($decoded['config'] ?? null) ? $decoded['config'] : [],
                         ['autoloader-suffix' => $suffix]
                     );
+                    // The package name must also be unique per plugin: Composer
+                    // derives the files-autoload identifiers from package+path,
+                    // so two plugins keeping the template name share the same
+                    // hash for src/helpers.php and the second one loaded is
+                    // silently skipped — its helper functions never exist.
+                    $slug = strtolower(preg_replace('/[^a-z0-9]+/', '-', str_replace(chr(92), '-', $newname)));
+                    $decoded['name'] = 'antonella/' . trim($slug, '-');
                     $composer = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "
 ";
                 }

@@ -83,7 +83,12 @@ class Add extends BaseCommand
         $progressBar->setMessage('Running composer require...');
         sleep(1); // Small delay for visual effect
         
-        exec('composer require jenssegers/blade --no-interaction 2>&1', $composerOutput, $returnCode);
+        // illuminate/view must be pinned to v9: v10+ ViewServiceProvider calls
+        // Container::terminating() (a full Laravel Application method) and v11+
+        // changes the compiler wiring — both break standalone usage outside
+        // Laravel, leaving blade.compiler unresolvable. Verified combination:
+        // jenssegers/blade 2.x + illuminate/view 9.52 renders correctly.
+        exec('composer require jenssegers/blade "illuminate/view:^9.0" "illuminate/config:^9.0" --no-interaction 2>&1', $composerOutput, $returnCode);
         
         $progressBar->advance();
         $progressBar->setMessage('Finalizing installation...');

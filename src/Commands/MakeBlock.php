@@ -223,24 +223,37 @@ class MakeBlock extends BaseCommand {
         }
 
         file_put_contents($blockDir . '/block.json', json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+        // No-build scaffold: uses the wp.* globals the editor already provides,
+        // so the block works without @wordpress/scripts or any bundler.
+        // Dynamic blocks (render.php) must serialize nothing — save() => null.
+        $saveBody = $option['callable']
+            ? 'return null;'
+            : "return element.createElement('p', blockEditor.useBlockProps.save(), '{$block}');";
         $js = <<<JS
-import { registerBlockType } from '@wordpress/blocks';
-import { useBlockProps } from '@wordpress/block-editor';
-import metadata from './block.json';
-
-registerBlockType(metadata.name, {
-    edit: () => {
-        const blockProps = useBlockProps();
-        return wp.element.createElement(
-            'p',
-            blockProps,
-            '{$block} — rendered on the frontend' . (metadata.render ? ' by render.php' : '')
-        );
-    },
-});
+( function ( blocks, blockEditor, element ) {
+    blocks.registerBlockType( '{$block}', {
+        edit: function () {
+            return element.createElement(
+                'p',
+                blockEditor.useBlockProps(),
+                '{$block}'
+            );
+        },
+        save: function () {
+            {$saveBody}
+        },
+    } );
+} )( window.wp.blocks, window.wp.blockEditor, window.wp.element );
 
 JS;
         file_put_contents($blockDir . '/index.js', $js);
+        // Dependency manifest — register_block_type picks it up automatically
+        // next to file:./index.js; without it the wp.* scripts are not
+        // guaranteed to load in the editor.
+        file_put_contents(
+            $blockDir . '/index.asset.php',
+            "<?php\n\nreturn [\n    'dependencies' => [ 'wp-blocks', 'wp-block-editor', 'wp-element' ],\n    'version' => '1.0.0',\n];\n"
+        );
         file_put_contents($blockDir . '/editor.css', "/* Editor styles */\n");
         file_put_contents($blockDir . '/style.css', "/* Frontend styles */\n");
 

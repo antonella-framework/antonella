@@ -264,9 +264,17 @@ class BuildCommand extends BaseCommand
      */
     private function abspathViolations(): array
     {
+        // Only files that would actually ship matter: runtime artifacts like
+        // compiled Blade cache (storage/cache/*.php) live in the dev tree but
+        // are excluded by .antonellaignore, so they are not the gate's business.
+        $ignore = $this->buildIgnore();
         $files = [];
         foreach ((new StaticAuditor())->audit($this->dir) as $f) {
             if ($f->code === 'ABSPATH_GUARD' && $f->severity === Finding::ERROR) {
+                $rel = str_replace('\\', '/', (string) $f->file);
+                if ($this->forcedExclude($rel) || $ignore->ignores($rel, false)) {
+                    continue;
+                }
                 $files[] = $f->file;
             }
         }
