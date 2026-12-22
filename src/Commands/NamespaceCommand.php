@@ -108,8 +108,9 @@ class NamespaceCommand extends BaseCommand {
                     // so two plugins keeping the template name share the same
                     // hash for src/helpers.php and the second one loaded is
                     // silently skipped — its helper functions never exist.
-                    $slug = strtolower(preg_replace('/[^a-z0-9]+/', '-', str_replace(chr(92), '-', $newname)));
-                    $decoded['name'] = 'antonella/' . trim($slug, '-');
+                    $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower(str_replace(chr(92), '-', $newname)));
+                    $slug = trim((string) preg_replace('/^antonella-/', '', trim($slug, '-')), '-');
+                    $decoded['name'] = 'antonella/' . ($slug !== '' ? $slug : 'plugin');
                     $composer = json_encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "
 ";
                 }
